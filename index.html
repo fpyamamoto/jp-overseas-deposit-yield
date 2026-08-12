@@ -29,7 +29,7 @@ h1,h2,h3{font-family:var(--mincho);font-weight:600;line-height:1.4;margin:0}
 
 /* ---- header ---- */
 header{border-bottom:1px solid var(--rule);padding:34px 0 26px;margin-bottom:30px}
-.topbar{display:grid;grid-template-columns:1fr auto;align-items:start;gap:16px}
+.topbar{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:16px}
 h1{font-size:29px;letter-spacing:.02em}
 .lede{color:var(--slate);margin:12px 0 0;max-width:46em}
 .chips{display:grid;grid-auto-flow:column;justify-content:start;gap:8px;margin-top:16px}
@@ -41,7 +41,7 @@ h1{font-size:29px;letter-spacing:.02em}
 
 /* ---- sections ---- */
 section{margin:0 0 34px}
-.sechead{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:baseline;
+.sechead{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:baseline;
          border-bottom:1px solid var(--rule);padding-bottom:8px;margin-bottom:18px}
 .sechead h2{font-size:19px}
 .sechead .sub{color:var(--slate);font-size:13px}
@@ -65,13 +65,13 @@ input:focus,select:focus{outline:2px solid var(--net);outline-offset:1px}
 
 /* ---- deposit cards ---- */
 #cards,#costcols{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(330px,1fr))}
-.costtotal{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:baseline;
+.costtotal{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:baseline;
            background:var(--shade);border:1px solid var(--rule);border-radius:2px;
            padding:11px;margin-bottom:14px}
 .costtotal .lbl{font-size:12px;color:var(--slate)}
 .costtotal .amt{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:22px}
 .card{background:var(--panel);border:1px solid var(--rule);border-radius:3px;padding:18px}
-.cardhead{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;
+.cardhead{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;
           border-bottom:1px solid var(--rule);padding-bottom:10px;margin-bottom:14px}
 .cardhead h3{font-size:16px}
 .mini{border:1px solid var(--rule);background:var(--panel);color:var(--slate);
@@ -82,35 +82,35 @@ input:focus,select:focus{outline:2px solid var(--net);outline-offset:1px}
 /* ---- disclosure ---- */
 details{border-top:1px solid var(--rule);padding:9px 0}
 details>summary{cursor:pointer;font-size:13px;color:var(--slate);list-style:none;
-                display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+                display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
 details>summary::-webkit-details-marker{display:none}
 details>summary::after{content:"＋";font-family:var(--mono);color:var(--slate)}
 details[open]>summary::after{content:"−"}
 .dbody{padding:10px 0 4px}
 
 /* ---- cost rows ---- */
-.stagehead{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;
+.stagehead{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;
            margin:26px 0 0;padding:9px 12px;background:var(--ink);border-radius:2px}
 .stagehead:first-of-type{margin-top:18px}
 .stagename{font-family:var(--mincho);font-size:15px;color:#fff;letter-spacing:.04em}
 .stagecount{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:12px;
             color:#fff;opacity:.75}
 .costitem{border-top:0;border-bottom:1px solid var(--rule);padding:8px 0}
-.costitem>summary{grid-template-columns:1fr auto auto;gap:10px;color:var(--ink);font-size:13px}
+.costitem>summary{grid-template-columns:minmax(0,1fr) auto auto;gap:10px;color:var(--ink);font-size:13px}
 .costitem>summary .costamt{font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--ink)}
 .req{font-family:var(--gothic);font-size:11px;color:var(--warn);margin-left:8px}
 .costname{font-size:13px;margin-bottom:6px}
-.costgrid{display:grid;grid-template-columns:1fr 92px;gap:8px}
+.costgrid{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:8px}
 .costdesc{font-size:12px;color:var(--slate);margin:6px 0 0}
 .qa{font-size:12px;color:var(--slate);margin:6px 0 0;padding-left:10px;border-left:2px solid var(--tint)}
 .qa b{font-weight:600;color:var(--ink);font-size:11px;display:block}
-.chk{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center;
+.chk{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;
      font-size:12px;color:var(--slate);margin-top:8px}
 .chk input{width:16px;height:16px}
 
 /* ---- signature: the step-down ---- */
 .steps{margin:14px 0 4px}
-.step{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;
+.step{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;
       font-size:12px;padding:5px 0;border-bottom:1px dotted var(--rule)}
 .step:last-child{border-bottom:0}
 .bar{height:9px;background:var(--tint);border-radius:1px;display:block}
@@ -129,11 +129,11 @@ details[open]>summary::after{content:"−"}
      line-height:1.25;color:var(--net);letter-spacing:-.01em}
 .big.neg{color:var(--warn)}
 .biglabel{font-size:12px;color:var(--slate)}
-.kv{display:grid;grid-template-columns:1fr auto;gap:10px;font-size:13px;
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;font-size:13px;
     padding:5px 0;border-bottom:1px dotted var(--rule)}
 .kv:last-child{border-bottom:0}
 .kv .v{font-family:var(--mono);font-variant-numeric:tabular-nums}
-.rate2{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;
+.rate2{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;
        background:var(--shade);border:1px solid var(--rule);border-radius:2px;
        padding:11px;margin:12px 0}
 .rate2 .r{text-align:center}
@@ -160,6 +160,23 @@ a{color:var(--net)}
 footer{border-top:1px solid var(--rule);padding-top:18px;margin-top:36px;
        font-size:12px;color:var(--slate)}
 .printonly{display:none}
+
+@media (max-width:640px){
+  .wrap{padding:0 14px 60px}
+  h1{font-size:23px}
+  .topbar,.sechead,.costtotal,.row2,.costgrid{grid-template-columns:1fr}
+  .sechead{align-items:start}
+  .costtotal .amt{font-size:19px}
+  .rate2{grid-template-columns:1fr;text-align:left}
+  .rate2 .r{text-align:left}
+  .rate2 .arw{display:none}
+  .chips{grid-auto-flow:row;justify-content:stretch}
+  .chip{text-align:center}
+  .tabs{grid-auto-flow:row;grid-template-columns:1fr 1fr}
+  .tabs button{padding:9px 8px}
+  #cards,#costcols,#panes,#dpblocks{grid-template-columns:1fr!important}
+  th,td{padding:6px 4px}
+}
 
 @media print{
   body{background:#fff;font-size:11px}
