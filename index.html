@@ -1,0 +1,1809 @@
+<!DOCTYPE html>
+<!--
+  海外預金 実質利回り計算機 / Overseas Deposit Yield Calculator
+  © 2026 fpyamamoto. All Rights Reserved.
+  無断複製・再配布を禁じます / Unauthorised reproduction or redistribution is prohibited.
+-->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>海外預金 実質利回り計算機</title>
+<style>
+:root{
+  --paper:#EDF0EF; --panel:#FFFFFF; --tint:#E3EAE9;
+  --ink:#17222A; --slate:#5E7180; --rule:#C6D0D3;
+  --net:#0E6B57; --warn:#9E3B2E; --shade:#F6F8F7;
+  --mincho:"Hiragino Mincho ProN","Yu Mincho",YuMincho,"Noto Serif JP",serif;
+  --gothic:"Hiragino Kaku Gothic ProN","Yu Gothic",YuGothic,Meiryo,system-ui,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--gothic);
+     font-size:15px;line-height:1.75;-webkit-text-size-adjust:100%}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px 80px}
+h1,h2,h3{font-family:var(--mincho);font-weight:600;line-height:1.4;margin:0}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.nowrap{word-break:keep-all;overflow-wrap:normal}
+
+/* ---- header ---- */
+header{border-bottom:1px solid var(--rule);padding:34px 0 26px;margin-bottom:30px}
+.topbar{display:grid;grid-template-columns:1fr auto;align-items:start;gap:16px}
+h1{font-size:29px;letter-spacing:.02em}
+.lede{color:var(--slate);margin:12px 0 0;max-width:46em}
+.chips{display:grid;grid-auto-flow:column;justify-content:start;gap:8px;margin-top:16px}
+.chip{border:1px solid var(--rule);background:var(--panel);border-radius:2px;
+      padding:3px 10px;font-size:12px;color:var(--slate)}
+.langbtn{border:1px solid var(--rule);background:var(--panel);color:var(--ink);
+         font-family:var(--gothic);font-size:13px;padding:7px 15px;border-radius:2px;cursor:pointer}
+.langbtn:hover{background:var(--tint)}
+
+/* ---- sections ---- */
+section{margin:0 0 34px}
+.sechead{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:baseline;
+         border-bottom:1px solid var(--rule);padding-bottom:8px;margin-bottom:18px}
+.sechead h2{font-size:19px}
+.sechead .sub{color:var(--slate);font-size:13px}
+
+/* ---- fields ---- */
+.field{margin-bottom:14px}
+label{display:block;font-size:13px;color:var(--slate);margin-bottom:5px}
+input[type=text],input[type=number],input[type=date],select{
+  width:100%;padding:9px 11px;border:1px solid var(--rule);border-radius:2px;
+  background:var(--panel);color:var(--ink);font-family:var(--gothic);font-size:15px}
+input.num,select.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+input:focus,select:focus{outline:2px solid var(--net);outline-offset:1px}
+.hint{font-size:12px;color:var(--slate);margin-top:5px;line-height:1.6}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.seg{display:grid;grid-auto-flow:column;border:1px solid var(--rule);border-radius:2px;overflow:hidden}
+.seg button{border:0;background:var(--panel);color:var(--slate);font-family:var(--gothic);
+            font-size:13px;padding:9px 6px;cursor:pointer;border-right:1px solid var(--rule)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.tapok{min-height:44px}
+
+/* ---- deposit cards ---- */
+#cards,#costcols{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(330px,1fr))}
+.costtotal{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:baseline;
+           background:var(--shade);border:1px solid var(--rule);border-radius:2px;
+           padding:11px;margin-bottom:14px}
+.costtotal .lbl{font-size:12px;color:var(--slate)}
+.costtotal .amt{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:22px}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:3px;padding:18px}
+.cardhead{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;
+          border-bottom:1px solid var(--rule);padding-bottom:10px;margin-bottom:14px}
+.cardhead h3{font-size:16px}
+.mini{border:1px solid var(--rule);background:var(--panel);color:var(--slate);
+      font-size:12px;padding:5px 10px;border-radius:2px;cursor:pointer;font-family:var(--gothic)}
+.mini:hover{background:var(--tint)}
+.addrow{margin-top:16px}
+
+/* ---- disclosure ---- */
+details{border-top:1px solid var(--rule);padding:9px 0}
+details>summary{cursor:pointer;font-size:13px;color:var(--slate);list-style:none;
+                display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+details>summary::-webkit-details-marker{display:none}
+details>summary::after{content:"＋";font-family:var(--mono);color:var(--slate)}
+details[open]>summary::after{content:"−"}
+.dbody{padding:10px 0 4px}
+
+/* ---- cost rows ---- */
+.stagehead{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;
+           margin:26px 0 0;padding:9px 12px;background:var(--ink);border-radius:2px}
+.stagehead:first-of-type{margin-top:18px}
+.stagename{font-family:var(--mincho);font-size:15px;color:#fff;letter-spacing:.04em}
+.stagecount{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:12px;
+            color:#fff;opacity:.75}
+.costitem{border-top:0;border-bottom:1px solid var(--rule);padding:8px 0}
+.costitem>summary{grid-template-columns:1fr auto auto;gap:10px;color:var(--ink);font-size:13px}
+.costitem>summary .costamt{font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--ink)}
+.req{font-family:var(--gothic);font-size:11px;color:var(--warn);margin-left:8px}
+.costname{font-size:13px;margin-bottom:6px}
+.costgrid{display:grid;grid-template-columns:1fr 92px;gap:8px}
+.costdesc{font-size:12px;color:var(--slate);margin:6px 0 0}
+.qa{font-size:12px;color:var(--slate);margin:6px 0 0;padding-left:10px;border-left:2px solid var(--tint)}
+.qa b{font-weight:600;color:var(--ink);font-size:11px;display:block}
+.chk{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center;
+     font-size:12px;color:var(--slate);margin-top:8px}
+.chk input{width:16px;height:16px}
+
+/* ---- signature: the step-down ---- */
+.steps{margin:14px 0 4px}
+.step{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;
+      font-size:12px;padding:5px 0;border-bottom:1px dotted var(--rule)}
+.step:last-child{border-bottom:0}
+.bar{height:9px;background:var(--tint);border-radius:1px;display:block}
+.bar.cut{background:var(--warn);opacity:.55}
+.bar.keep{background:var(--net)}
+.steplabel{color:var(--slate)}
+
+/* ---- results ---- */
+.tabs{display:grid;grid-auto-flow:column;justify-content:start;gap:0;
+      border-bottom:1px solid var(--rule);margin-bottom:16px}
+.tabs button{border:0;border-bottom:2px solid transparent;background:none;color:var(--slate);
+             font-family:var(--gothic);font-size:14px;padding:9px 16px;cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
+#panes{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(330px,1fr))}
+.big{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:31px;
+     line-height:1.25;color:var(--net);letter-spacing:-.01em}
+.big.neg{color:var(--warn)}
+.biglabel{font-size:12px;color:var(--slate)}
+.kv{display:grid;grid-template-columns:1fr auto;gap:10px;font-size:13px;
+    padding:5px 0;border-bottom:1px dotted var(--rule)}
+.kv:last-child{border-bottom:0}
+.kv .v{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.rate2{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;
+       background:var(--shade);border:1px solid var(--rule);border-radius:2px;
+       padding:11px;margin:12px 0}
+.rate2 .r{text-align:center}
+.rate2 .arw{color:var(--slate);font-family:var(--mono)}
+.rate2 .rv{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:19px}
+.rate2 .rl{font-size:11px;color:var(--slate)}
+.alert{border-left:3px solid var(--warn);background:var(--shade);padding:9px 12px;
+       font-size:13px;margin:10px 0}
+.note{border-left:3px solid var(--rule);background:var(--shade);padding:9px 12px;
+      font-size:12px;color:var(--slate);margin:10px 0}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--rule);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--slate);font-weight:400;font-size:12px}
+td.num,th.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+tr.be td{background:var(--tint)}
+
+/* ---- lists ---- */
+ul.plain{margin:0;padding-left:1.15em}
+ul.plain li{margin-bottom:6px;font-size:13px;color:var(--slate)}
+.dpblock{background:var(--panel);border:1px solid var(--rule);border-radius:3px;padding:16px}
+.dpname{font-family:var(--mincho);font-size:15px;margin-bottom:8px}
+a{color:var(--net)}
+footer{border-top:1px solid var(--rule);padding-top:18px;margin-top:36px;
+       font-size:12px;color:var(--slate)}
+.printonly{display:none}
+
+@media print{
+  body{background:#fff;font-size:11px}
+  .wrap{max-width:none;padding:0}
+  .langbtn,.mini,.addrow,.tabs,#actions{display:none!important}
+  .printonly{display:block}
+  details{border-top:1px solid #ccc}
+  details>summary{display:none}
+  .dbody{padding:0}
+  .pane{display:block!important;break-inside:avoid}
+  .card,.dpblock{break-inside:avoid}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="topbar">
+    <div>
+      <h1 id="h_title"></h1>
+      <p class="lede" id="h_sub"></p>
+      <div class="chips">
+        <span class="chip" id="h_c1"></span>
+        <span class="chip" id="h_c2"></span>
+        <span class="chip" id="h_c3"></span>
+      </div>
+    </div>
+    <button class="langbtn tapok" id="langbtn" type="button"></button>
+  </div>
+</header>
+
+<section id="sec-shared">
+  <div class="sechead"><h2 id="l_secShared"></h2><span class="sub" id="l_startShared"></span></div>
+  <div class="row2" style="max-width:520px">
+    <div class="field">
+      <label for="startDate" id="l_start"></label>
+      <input type="date" id="startDate" class="num">
+    </div>
+  </div>
+</section>
+
+<section id="sec-cards">
+  <div class="sechead"><h2 id="l_secDeposit"></h2><span class="sub" id="l_addHint"></span></div>
+  <div id="cards"></div>
+  <div class="addrow"><button class="mini tapok" id="addBtn" type="button">＋</button></div>
+</section>
+
+<section id="sec-cost">
+  <div class="sechead"><h2 id="l_secCost"></h2><span class="sub" id="l_costLede"></span></div>
+  <p class="hint" id="l_costPerDeposit"></p>
+  <div id="costcols"></div>
+</section>
+
+<section id="sec-result">
+  <div class="sechead"><h2 id="l_secResult"></h2></div>
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" data-tab="summary" aria-selected="true"></button>
+    <button type="button" role="tab" data-tab="breakeven" aria-selected="false"></button>
+    <button type="button" role="tab" data-tab="sensitivity" aria-selected="false"></button>
+    <button type="button" role="tab" data-tab="detail" aria-selected="false"></button>
+  </div>
+  <div id="panes"></div>
+</section>
+
+<section id="sec-dp">
+  <div class="sechead"><h2 id="l_secDp"></h2><span class="sub" id="l_dpLede"></span></div>
+  <div id="dpblocks" style="display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(330px,1fr))"></div>
+</section>
+
+<section id="sec-rare">
+  <div class="sechead"><h2 id="l_rareTitle"></h2><span class="sub" id="l_rareLede"></span></div>
+  <ul class="plain" id="rarelist"></ul>
+</section>
+
+<section id="actions">
+  <div class="sechead"><h2 id="l_actTitle"></h2><span class="sub" id="l_actSub"></span></div>
+  <div style="display:grid;grid-auto-flow:column;justify-content:start;gap:10px">
+    <button class="mini tapok" id="printBtn" type="button"></button>
+    <button class="mini tapok" id="shareBtn" type="button"></button>
+  </div>
+  <p class="hint" id="l_actNote"></p>
+</section>
+
+<section id="sec-src">
+  <div class="sechead"><h2 id="l_secSrc"></h2></div>
+  <p class="hint"><b id="l_srcTax"></b><br><span id="l_srcTaxNote"></span></p>
+  <p class="hint"><b id="l_srcDp"></b><br><span id="l_srcDpNote"></span></p>
+</section>
+
+<section id="sec-disc">
+  <div class="sechead"><h2 id="l_discTitle"></h2></div>
+  <ul class="plain" id="disclist"></ul>
+</section>
+
+<footer>
+  <span class="num" id="l_copyright"></span> · <span id="l_copyrightNote"></span>
+</footer>
+
+</div>
+
+<script>
+"use strict";
+/* =========================================================================
+   ENGINE START  — pure functions below this marker have no DOM dependency
+   ========================================================================= */
+
+/* ---------- country master: withholding tax rates and deposit protection ---------- */
+const COUNTRIES = [
+  {"name":"インド","nameEn":"India","rate":0.1,"treaty":"有","note":"","noteEn":"","src":"https://www.mof.go.jp/tax_policy/summary/international/tax_convention/tax_convetion_list_jp.html"},
+  {"name":"インドネシア","nameEn":"Indonesia","rate":0.1,"treaty":"有","note":"","noteEn":"","src":"https://www.mof.go.jp/tax_policy/summary/international/tax_convention/tax_convetion_list_jp.html"},
+  {"name":"英国","nameEn":"United Kingdom","rate":0,"treaty":"有","note":"条約上、利子は原則免税。","noteEn":"Interest is generally exempt under the treaty.","src":"https://www.mof.go.jp/tax_policy/summary/international/tax_convention/tax_convetion_list_jp.html"},
+  {"name":"オーストラリア","nameEn":"Australia","rate":0.1,"treaty":"有","note":"","noteEn":"","src":"https://www.mof.go.jp/tax_policy/summary/international/tax_convention/tax_convetion_list_jp.html"},
+  {"name":"カザフスタン","nameEn":"Kazakhstan","rate":0.1,"treaty":"有","note":"","noteEn":"","src":"https://www.mof.go.jp/tax_policy/summary/international/tax_convention/tax_convetion_list_jp.html"},
+  {"name":"カナダ","nameEn":"Canada","rate":0.1,"treaty":"有","note":"","noteEn":"","src":"https://www.mof.go.jp/tax_policy/summary/international/tax_convention/tax_convetion_list_jp.html"},
+  {"name":"韓国","nameEn":"South Korea","rate":0.1,"treaty":"有","note":"","noteEn":"","src":"https://www.mof.go.jp/tax_policy/summary/international/tax_convention/tax_convetion_list_jp.html"},
+  {"name":"カンボジア","nameEn":"Cambodia","rate":0.14,"treaty":"無","note":"日本と租税条約なし・現地国内法の非居住者源泉税率。","noteEn":"No tax treaty with Japan; domestic-law rate for non-residents.","src":"https://www.jetro.go.jp/world/","dp":{"scheme":null,"conds":[{"type":"none","key":"dp_kh_none"}],"src":"https://amro-asia.org/time-is-ripe-for-a-deposit-protection-scheme-in-cambodia","asOf":"2026-08-07"}},
+  {"name":"シンガポール","nameEn":"Singapore","rate":0.1,"treaty":"有","note":"非居住者への利子は国内法で原則15%、日星条約により10%が上限。実際の率は要確認。","noteEn":"Domestic rate on interest to non-residents is generally 15%; the treaty caps it at 10%. Verify the actual rate.","src":"https://www.mof.go.jp/tax_policy/summary/international/tax_convention/tax_convetion_list_jp.html","dp":{"scheme":"Deposit Insurance Scheme (SDIC)","limit":100000,"limitCcy":"SGD","conds":[{"type":"ccy","key":"dp_sg_ccy"},{"type":"nonres","key":"dp_sg_nonres"}],"src":"https://www.sdic.org.sg/di_scope_of_coverage/","asOf":"2026-08-07"}},
+  {"name":"ジョージア","nameEn":"Georgia","rate":0.05,"treaty":"無","note":"日本と租税条約なし。非居住者への利子は国内法で5%。口座開設が比較的容易。","noteEn":"No tax treaty with Japan. Domestic-law rate on interest is 5%.","src":"https://www.jetro.go.jp/world/","dp":{"scheme":"Deposit Insurance Agency","limit":50000,"limitCcy":"GEL","conds":[{"type":"ccy","key":"dp_ge_ccy"},{"type":"nonres","key":"dp_ge_nonres"}],"src":"https://diagency.ge/en/Who_Is_Insured","asOf":"2026-08-07"}},
+  {"name":"タイ","nameEn":"Thailand","rate":0.1,"treaty":"有","note":"条約上10〜25%。預金の種類で異なり要確認（高めに出る場合あり）。","noteEn":"Treaty rate ranges 10–25% depending on deposit type. Verify before relying on this.","src":"https://www.mof.go.jp/tax_policy/summary/international/tax_convention/tax_convetion_list_jp.html","range":true},
+  {"name":"台湾","nameEn":"Taiwan","rate":0.1,"treaty":"有","note":"日台民間租税取決めに基づく。","noteEn":"Based on the Japan–Taiwan private tax arrangement.","src":"https://www.mof.go.jp/tax_policy/summary/international/tax_convention/tax_convetion_list_jp.html"},
+  {"name":"中国","nameEn":"China","rate":0.1,"treaty":"有","note":"OECD標準の限度税率。","noteEn":"OECD-standard treaty cap.","src":"https://www.mof.go.jp/tax_policy/summary/international/tax_convention/tax_convetion_list_jp.html"},
+  {"name":"ドイツ","nameEn":"Germany","rate":0,"treaty":"有","note":"条約上、利子は原則免税。","noteEn":"Interest is generally exempt under the treaty.","src":"https://www.mof.go.jp/tax_policy/summary/international/tax_convention/tax_convetion_list_jp.html"},
+  {"name":"トルコ","nameEn":"Türkiye","rate":0.1,"treaty":"有","note":"条約上10〜15%。預金の種類で異なり要確認。","noteEn":"Treaty rate ranges 10–15% depending on deposit type.","src":"https://www.mof.go.jp/tax_policy/summary/international/tax_convention/tax_convetion_list_jp.html","range":true},
+  {"name":"バングラデシュ","nameEn":"Bangladesh","rate":0.1,"treaty":"有","note":"条約上10%。ただし現地の納税者識別番号(TIN)がない場合15%。","noteEn":"Treaty cap 10%; 15% without a local Taxpayer Identification Number (TIN).","src":"https://www.mof.go.jp/tax_policy/summary/international/tax_convention/tax_convetion_list_jp.html"},
+  {"name":"フィリピン","nameEn":"Philippines","rate":0.1,"treaty":"有","note":"一部15%。","noteEn":"15% in some cases.","src":"https://www.mof.go.jp/tax_policy/summary/international/tax_convention/tax_convetion_list_jp.html","range":true},
+  {"name":"ブラジル","nameEn":"Brazil","rate":0.125,"treaty":"有","note":"条約上12.5%。日伯条約に「みなし外国税額控除」(利子20%)の特例あり・要専門家確認。","noteEn":"Treaty cap 12.5%. A tax-sparing credit (20% on interest) may apply — consult a professional.","src":"https://www.mof.go.jp/tax_policy/summary/international/tax_convention/tax_convetion_list_jp.html"},
+  {"name":"フランス","nameEn":"France","rate":0.1,"treaty":"有","note":"一部免税あり。","noteEn":"Some interest is exempt.","src":"https://www.mof.go.jp/tax_policy/summary/international/tax_convention/tax_convetion_list_jp.html","range":true},
+  {"name":"ブルネイ","nameEn":"Brunei","rate":0.1,"treaty":"有","note":"","noteEn":"","src":"https://www.mof.go.jp/tax_policy/summary/international/tax_convention/tax_convetion_list_jp.html"},
+  {"name":"米国","nameEn":"United States","rate":0,"treaty":"有","note":"条約上、利子は原則免税（例外10%）。米国は預金利子の非居住者免税もあり。","noteEn":"Interest is generally exempt under the treaty (10% in some cases).","src":"https://www.mof.go.jp/tax_policy/summary/international/tax_convention/tax_convetion_list_jp.html","dp":{"scheme":"Federal Deposit Insurance Corporation (FDIC)","limit":250000,"limitCcy":"USD","conds":[{"type":"ccy","key":"dp_us_ccy"},{"type":"branch","key":"dp_us_branch"},{"type":"scope","key":"dp_us_scope"},{"type":"nonres","key":"dp_us_nonres"}],"src":"https://www.fdic.gov/resources/deposit-insurance/faq","asOf":"2026-08-07"}},
+  {"name":"ベトナム","nameEn":"Vietnam","rate":0.1,"treaty":"有","note":"","noteEn":"","src":"https://www.mof.go.jp/tax_policy/summary/international/tax_convention/tax_convetion_list_jp.html"},
+  {"name":"香港","nameEn":"Hong Kong","rate":0,"treaty":"有","note":"香港は利子に源泉税を課していません（実際の源泉税は0%）。条約の10%は将来課税された場合の上限。","noteEn":"Hong Kong does not levy withholding tax on interest (actual rate 0%). The 10% treaty cap applies only if it ever does.","src":"https://www.mof.go.jp/tax_policy/summary/international/tax_convention/tax_convetion_list_jp.html","dp":{"scheme":"Deposit Protection Scheme (DPS)","limit":800000,"limitCcy":"HKD","conds":[{"type":"ccy","key":"dp_hk_ccy"},{"type":"term","key":"dp_hk_term"}],"src":"https://www.dps.org.hk/en/scheme_features.html","asOf":"2026-08-07"}},
+  {"name":"マレーシア","nameEn":"Malaysia","rate":0,"treaty":"有","note":"マレーシアの銀行等が非居住者個人に支払う利子は免税（実際の源泉税は0%）。","noteEn":"Interest paid by Malaysian banks to a non-resident individual is exempt (actual rate 0%).","src":"https://www.mof.go.jp/tax_policy/summary/international/tax_convention/tax_convetion_list_jp.html"},
+  {"name":"南アフリカ","nameEn":"South Africa","rate":0.1,"treaty":"有","note":"","noteEn":"","src":"https://www.mof.go.jp/tax_policy/summary/international/tax_convention/tax_convetion_list_jp.html"},
+  {"name":"メキシコ","nameEn":"Mexico","rate":0.1,"treaty":"有","note":"条約上10%と15%の区分あり。ペソ建てで人気。","noteEn":"Treaty provides 10% and 15% categories.","src":"https://www.mof.go.jp/tax_policy/summary/international/tax_convention/tax_convetion_list_jp.html","range":true},
+  {"name":"モンゴル","nameEn":"Mongolia","rate":0.2,"treaty":"無","note":"日本と租税条約なし。非居住者への利子は国内法で20%と高率。控除しきれない場合あり。","noteEn":"No tax treaty with Japan. Domestic-law rate on interest is a high 20%; part may be uncreditable.","src":"https://www.jetro.go.jp/world/"},
+  {"name":"その他（手入力）","nameEn":"Other (manual entry)","rate":null,"treaty":"—","note":"リストにない国。源泉税率を手入力してください。","noteEn":"Not in the list. Enter the withholding tax rate manually.","src":""},
+];
+const FXLINKS = [
+  {ja:"三菱UFJ銀行 外国為替相場一覧表", en:"MUFG Bank rate board", url:"https://www.bk.mufg.jp/ippan/kinri/list_j/kinri/kawase.html"},
+  {ja:"三井住友銀行 店頭・電話での為替レート", en:"SMBC counter rates", url:"https://www.smbc.co.jp/ex/ExchangeServlet?ScreenID=tento"},
+  {ja:"日本銀行 主要時系列統計データ（過去の相場）", en:"Bank of Japan time series", url:"https://www.stat-search.boj.or.jp/"},
+];
+
+
+/* ---------- currency master ---------- */
+const CURRENCIES = [
+  {code:"USD", dec:2}, {code:"JPY", dec:0}, {code:"EUR", dec:2}, {code:"GBP", dec:2},
+  {code:"AUD", dec:2}, {code:"CAD", dec:2}, {code:"SGD", dec:2}, {code:"HKD", dec:2},
+  {code:"KHR", dec:0}, {code:"GEL", dec:2}, {code:"THB", dec:2}, {code:"MYR", dec:2},
+  {code:"CNY", dec:2}, {code:"KRW", dec:0}, {code:"TWD", dec:0}, {code:"INR", dec:2},
+  {code:"IDR", dec:0}, {code:"VND", dec:0}, {code:"PHP", dec:2}, {code:"MXN", dec:2},
+  {code:"BRL", dec:2}, {code:"TRY", dec:2}, {code:"MNT", dec:0}, {code:"ZAR", dec:2},
+  {code:"KZT", dec:2}, {code:"BND", dec:2}, {code:"BDT", dec:2},
+];
+
+/* ---------- day count ---------- */
+const DAYCOUNT = [{id:"365", basis:365}, {id:"360", basis:360}];
+
+/* ---------- payout frequency (n = interest payments per year; 0 = at maturity) ---------- */
+const PAYOUT = [
+  {id:"monthly", n:12}, {id:"quarterly", n:4}, {id:"semi", n:2},
+  {id:"annual", n:1}, {id:"maturity", n:0},
+];
+
+/* ---------- hidden cost master ----------
+   stage : entry | exit | ongoing | other
+   ccy   : default currency side — "jpy" (home) or "fcy" (deposit currency)
+   total : true  = ask for the whole-term total, not a per-year figure
+   spread: true  = amount is derived from the FX spread, not typed in       */
+const COSTS = [
+  {id:"remitOut",   stage:"entry",   ccy:"jpy"},
+  {id:"intermed",   stage:"entry",   ccy:"fcy"},
+  {id:"remitIn",    stage:"entry",   ccy:"fcy"},
+  {id:"spreadOut",  stage:"entry",   ccy:"jpy", spread:true},
+  {id:"acctOpen",   stage:"entry",   ccy:"fcy"},
+  {id:"cardIssue",  stage:"entry",   ccy:"fcy"},
+  {id:"docFee",     stage:"entry",   ccy:"jpy"},
+  {id:"remitBack",  stage:"exit",    ccy:"fcy"},
+  {id:"spreadBack", stage:"exit",    ccy:"jpy", spread:true},
+  {id:"acctMaint",  stage:"ongoing", ccy:"fcy", total:true},
+  {id:"cardMaint",  stage:"ongoing", ccy:"fcy", total:true},
+  {id:"ebank",      stage:"ongoing", ccy:"fcy", total:true},
+  {id:"advisor",    stage:"ongoing", ccy:"jpy", total:true},
+  {id:"travel",     stage:"other",   ccy:"jpy"},
+  {id:"misc",       stage:"other",   ccy:"jpy"},
+];
+const STAGES = ["entry","exit","ongoing","other"];
+
+/* ---------- rare costs shown as a note only ---------- */
+const RARE = ["minBalance","closing","dormant","atm","purpose","refund","cert","kyc"];
+
+/* ---------- sensitivity steps (multiples of the entry rate) ---------- */
+const SENS_STEPS = [0.70,0.80,0.90,1.00,1.10,1.20,1.30];
+
+/* =========================== date helpers =========================== */
+function ymd(s){
+  if(typeof s!=="string") return null;
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if(!m) return null;
+  const y=+m[1], mo=+m[2], d=+m[3];
+  if(mo<1||mo>12||d<1||d>31) return null;
+  const dt=new Date(Date.UTC(y,mo-1,d));
+  if(dt.getUTCFullYear()!==y||dt.getUTCMonth()!==mo-1||dt.getUTCDate()!==d) return null;
+  return dt;
+}
+function daysBetween(a,b){ return Math.round((b-a)/86400000); }
+function addMonths(dt,n){
+  const y=dt.getUTCFullYear(), m=dt.getUTCMonth(), d=dt.getUTCDate();
+  const t=new Date(Date.UTC(y,m+n,1));
+  const last=new Date(Date.UTC(t.getUTCFullYear(),t.getUTCMonth()+1,0)).getUTCDate();
+  return new Date(Date.UTC(t.getUTCFullYear(),t.getUTCMonth(),Math.min(d,last)));
+}
+/* whole years and months between two dates, plus the raw day count */
+function span(a,b){
+  let months=(b.getUTCFullYear()-a.getUTCFullYear())*12+(b.getUTCMonth()-a.getUTCMonth());
+  if(addMonths(a,months)>b) months--;
+  return {y:Math.floor(months/12), m:months%12, d:daysBetween(a,b)};
+}
+/* interest periods: anniversaries of `start`, with a final stub ending at `end` */
+function periods(start,end,payN){
+  const out=[];
+  if(!(end>start)) return out;
+  if(payN===0){ out.push({s:start,e:end}); return out; }
+  const stepM=12/payN;
+  let cur=start, k=0;
+  while(true){
+    k++;
+    const nxt=addMonths(start,stepM*k);
+    if(nxt>=end){ out.push({s:cur,e:end}); break; }
+    out.push({s:cur,e:nxt});
+    cur=nxt;
+  }
+  return out;
+}
+
+/* =========================== the calculation =========================== */
+/* d = {principal, rate, wht, basis, payN, compound, start, end,
+        fx, spread, costFcy, costJpy}                                    */
+function calcDeposit(d){
+  const res={ok:false, reason:null};
+  const s=ymd(d.start), e=ymd(d.end);
+  if(!s) { res.reason="start"; return res; }
+  if(!e) { res.reason="end"; return res; }
+  if(!(e>s))  { res.reason="order"; return res; }
+  if(!(d.principal>0)) { res.reason="principal"; return res; }
+
+  const ps=periods(s,e,d.payN);
+  let bal=d.principal, paid=0, gross=0, tax=0;
+  const rows=[];
+  for(const p of ps){
+    const days=daysBetween(p.s,p.e);
+    const g=bal*d.rate*days/d.basis;
+    const t=g*d.wht;
+    const n=g-t;
+    gross+=g; tax+=t;
+    if(d.payN!==0 && d.compound) bal+=n; else paid+=n;
+    rows.push({days:days, gross:g, tax:t, net:n});
+  }
+  const totalDays=daysBetween(s,e);
+  const maturity=bal+paid;
+
+  /* costs, expressed in the deposit currency */
+  const sp=d.spread||0;
+  const spreadIn = d.principal*sp;
+  const spreadOut= maturity*sp;
+  const jpyInFcy = d.fx>0 ? d.costJpy/d.fx : 0;
+  const costTotalFcy = d.costFcy + jpyInFcy + spreadIn + spreadOut;
+  const netEnd = maturity - costTotalFcy;
+  const netGain = netEnd - d.principal;
+
+  const years = totalDays/d.basis;
+  let effRate=null;
+  if(netEnd>0 && years>0) effRate = Math.pow(netEnd/d.principal, 1/years)-1;
+
+  /* break-even rate: JPY back at maturity equals JPY put in at the start */
+  let breakeven=null;
+  const sellable = maturity - d.costFcy;
+  if(d.fx>0 && sellable>0 && (1-sp)>0){
+    breakeven = (d.principal*d.fx*(1+sp) + d.costJpy) / (sellable*(1-sp));
+  }
+  const investedJpy = d.fx>0 ? d.principal*d.fx*(1+sp) + d.costJpy : null;
+
+  return {
+    ok:true, reason:null, rows:rows, periods:ps.length, totalDays:totalDays, years:years,
+    grossInterest:gross, wht:tax, maturity:maturity,
+    costFcy:d.costFcy, costJpy:d.costJpy, jpyInFcy:jpyInFcy,
+    spreadIn:spreadIn, spreadOut:spreadOut, costTotal:costTotalFcy,
+    netEnd:netEnd, netGain:netGain, effRate:effRate,
+    breakeven:breakeven, sellable:sellable, investedJpy:investedJpy
+  };
+}
+/* difference in total interest between a 365 and a 360 day basis */
+function daycountGap(d){
+  const a=calcDeposit(Object.assign({},d,{basis:365}));
+  const b=calcDeposit(Object.assign({},d,{basis:360}));
+  if(!a.ok||!b.ok) return null;
+  return Math.abs(b.grossInterest-a.grossInterest);
+}
+/* =========================================================================
+   ENGINE END
+   ========================================================================= */
+
+/* ============================================================
+   jp-overseas-deposit-yield — I18N dictionary
+   ja / en. Key sets must match exactly.
+   English is a reduced version: it explains what the tool does
+   and who it is for, without the full Japanese guidance text.
+   ============================================================ */
+
+const I18N = {
+
+ja: {
+
+/* ---- 1. header ---- */
+title:"海外預金 実質利回り計算機",
+subtitle:"その預金の本当の利回りを、隠れたコストまで含めて出します。",
+chip1:"普通預金と定期預金",
+chip2:"口座作成・維持コスト15項目",
+chip3:"26か国の預金保護",
+langBtn:"English",
+
+/* ---- 2. deposit input ---- */
+sec_deposit:"預金の条件",
+f_country:"預ける国",
+f_currency:"通貨",
+f_principal:"元本",
+f_rate:"年利（%）",
+f_type:"預金の種類",
+type_savings:"普通預金",
+type_time:"定期預金",
+f_start:"預入日",
+f_end:"終了日",
+hint_end_savings:"普通預金には満期がないため、いつまでを計算するかを指定してください。",
+hint_end_time:"満期日を指定してください。",
+f_period_shown:"期間",
+period_fmt:"{y}年{m}か月（{d}日）",
+hint_rate_savings:"普通預金の金利は変動します。この計算は、入力した利率が期間中変わらない前提です。",
+f_start_shared:"預入日は、並べて表示するすべての預金に共通です。",
+
+/* ---- 3. interest terms ---- */
+sec_terms:"利息の条件",
+f_payout:"利払いの頻度",
+payout_monthly:"毎月",
+payout_quarterly:"四半期ごと",
+payout_semi:"半年ごと",
+payout_annual:"毎年",
+payout_maturity:"満期一括",
+f_compound:"受け取った利息",
+compound_yes:"元本に組み入れる",
+compound_no:"別口座に払い出す",
+hint_compound:"組み入れる場合、源泉税を引いた後の金額を元本に足します。銀行が広告に載せる利回りは税引前で計算されているため、表示利回りとは数字がずれます。",
+f_wht:"現地の源泉税率（%）",
+hint_wht:"国を選ぶと代表値が入ります。実際の税率は預金の種類や条約の適用条件で変わるため、上書きできます。",
+f_daycount:"1年の日数",
+daycount_365:"365日",
+daycount_360:"360日",
+hint_daycount:"預金契約書か、銀行のウェブサイトに記載があります。分からない場合は365日のままで構いません。",
+daycount_diff:"この条件では、365日と360日で約{amt}の差が出ます。",
+
+/* ---- 4. cost section ---- */
+sec_cost:"口座作成・維持コスト",
+cost_lede:"表面の年利には現れないコストです。分かるものだけ入力してください。空欄は0として計算します。",
+stage_entry:"入口（預けるまで）",
+stage_exit:"出口（引き揚げるとき）",
+stage_ongoing:"経過（預けている間）",
+stage_other:"その他",
+cost_total_label:"期間中の総額を入力してください",
+cost_ccy_label:"通貨",
+cost_where:"どこを見るか",
+cost_ask:"何を聞くか",
+
+cost_remitOut_name:"日本側の送金手数料",
+cost_remitOut_desc:"日本の銀行から海外へ送金するときに、送金を出す銀行が受け取る手数料です。",
+cost_remitOut_where:"取引銀行のウェブサイトの手数料一覧。「外国送金」「仕向送金」の項目にあります。",
+cost_remitOut_ask:"「海外に送金する場合の手数料はいくらですか。窓口とインターネットバンキングで違いますか」",
+
+cost_intermed_name:"中継銀行手数料",
+cost_intermed_desc:"送金が経由する銀行が、送金額から差し引く手数料です。経路によって変わり、事前には分からないことが多い項目です。",
+cost_intermed_where:"事前には分かりません。過去に同じ経路で送金したことがあれば、着金額と送金額の差から逆算できます。",
+cost_intermed_ask:"「中継銀行手数料は誰が負担する設定になりますか。過去の実績で、着金額がどれくらい減った例がありますか」",
+
+cost_remitIn_name:"受取銀行の手数料",
+cost_remitIn_desc:"現地の銀行が、海外からの入金を受け取るときに差し引く手数料です。",
+cost_remitIn_where:"現地銀行のウェブサイトの手数料表。英語のみのことが多く、Inward Remittance の項目にあります。",
+cost_remitIn_ask:"「海外からの送金を受け取るとき、口座に入る前に差し引かれる手数料はありますか」",
+
+cost_spreadOut_name:"為替スプレッド（往路）",
+cost_spreadOut_desc:"円を外貨に替えるときに、レートに含まれる銀行の取り分です。手数料として別に請求されないため、見えにくい項目です。",
+cost_spreadOut_where:"銀行のレート表。TTS（銀行が外貨を売るレート）とTTM（仲値）の差がスプレッドです。",
+cost_spreadOut_ask:"「この通貨のTTSとTTMを教えてください。両替にかかる差はいくらですか」",
+
+cost_acctOpen_name:"口座開設の手数料",
+cost_acctOpen_desc:"現地で口座を開くときにかかる初期費用です。最低預入額とは別に発生します。",
+cost_acctOpen_where:"現地銀行の口座開設案内。非居住者向けの条件は別ページになっていることがあります。",
+cost_acctOpen_ask:"「非居住者が口座を開く場合、開設時にかかる費用はいくらですか」",
+
+cost_cardIssue_name:"カード発行手数料",
+cost_cardIssue_desc:"口座に付随するデビットカードやクレジットカードの発行費用です。",
+cost_cardIssue_where:"現地銀行のカード案内ページ。口座の手数料表とは別のことがあります。",
+cost_cardIssue_ask:"「カードの発行手数料はいくらですか。口座開設時に必須ですか」",
+
+cost_docFee_name:"書類の郵送・公証・翻訳費用",
+cost_docFee_desc:"口座開設時に日本の書類を提出する場合や、残高証明などを取り寄せる場合にかかる費用です。国際郵送、公証、翻訳が必要になることがあります。",
+cost_docFee_where:"現地銀行の必要書類一覧と、公証役場・翻訳会社の料金表。",
+cost_docFee_ask:"「提出書類に公証や翻訳は必要ですか。原本の郵送が必要ですか」",
+
+cost_remitBack_name:"現地からの送金手数料",
+cost_remitBack_desc:"満期後に資金を日本へ戻すときに、現地の銀行が受け取る手数料です。",
+cost_remitBack_where:"現地銀行の手数料表。Outward Remittance の項目にあります。",
+cost_remitBack_ask:"「日本へ送金する場合の手数料はいくらですか。上限額や必要書類はありますか」",
+
+cost_spreadBack_name:"為替スプレッド（復路）",
+cost_spreadBack_desc:"外貨を円に戻すときに、レートに含まれる銀行の取り分です。往路と同じだけかかります。",
+cost_spreadBack_where:"銀行のレート表。TTB（銀行が外貨を買うレート）とTTM（仲値）の差がスプレッドです。",
+cost_spreadBack_ask:"「この通貨のTTBとTTMを教えてください」",
+
+cost_acctMaint_name:"口座維持手数料",
+cost_acctMaint_desc:"口座を持っているだけで毎月または毎年かかる費用です。海外の口座では珍しくありません。",
+cost_acctMaint_where:"現地銀行の手数料表。Account Maintenance Fee、Service Charge などの名称です。",
+cost_acctMaint_ask:"「口座維持手数料はいくらですか。残高がいくら以上なら免除されますか」",
+
+cost_ebank_name:"アプリ・インターネットバンキング利用料",
+cost_ebank_desc:"口座をオンラインで見るための月額または年額の費用です。海外の口座では有料のことがあり、送金や残高確認のたびに窓口へ行けない以上、実質的に必須の費用になります。ワンタイムパスワード用のトークン発行料が別に必要な銀行もあります。",
+cost_ebank_where:"現地銀行の手数料表。Internet Banking、Mobile Banking、Digital Banking などの項目です。トークンやセキュリティデバイスの料金は別行に載っていることがあります。",
+cost_ebank_ask:"「インターネットバンキングとアプリの利用料はいくらですか。ワンタイムパスワードの機器は必要ですか。その費用と、紛失した場合の再発行料も教えてください」",
+cost_cardMaint_name:"カード維持手数料",
+cost_cardMaint_desc:"カードの年会費です。口座維持手数料とは別に請求されることがあります。",
+cost_cardMaint_where:"現地銀行のカード案内ページ。Annual Fee の項目です。",
+cost_cardMaint_ask:"「カードの年会費はいくらですか。使わない場合も発生しますか」",
+
+cost_advisor_name:"税理士・弁護士等の費用",
+cost_advisor_desc:"日本での確定申告や、国外財産の申告を依頼する費用です。",
+cost_advisor_where:"依頼先の料金表。海外資産がある場合の加算があるか確認してください。",
+cost_advisor_ask:"「海外の預金利息がある場合、申告費用はいくら加算されますか」",
+
+cost_travel_name:"現地への渡航費",
+cost_travel_desc:"口座開設のために現地へ行く場合の航空券、宿泊費などです。来店が必要な国では避けられません。",
+cost_travel_where:"航空券と宿泊の実費。口座開設に来店が必要かは、現地銀行に確認してください。",
+cost_travel_ask:"「口座開設に本人の来店は必要ですか。郵送やオンラインで完結しますか」",
+
+cost_misc_name:"その他の費用",
+cost_misc_desc:"上のどれにも当てはまらない費用です。通帳発行手数料、ATMの引き出し手数料など、金融機関によって発生するものを入れてください。",
+cost_misc_where:"現地銀行の手数料表全体。名称は銀行によって異なります。",
+cost_misc_ask:"「この口座に関して、ほかに発生する手数料はありますか」",
+
+/* ---- 5. spread block ---- */
+spread_title:"為替スプレッドの影響",
+need_lede:"次の入力が足りないため、まだ計算できません。",
+need_order:"終了日は預入日より後の日付にしてください。",
+need_fxForJpy:"円建てのコストを入力していますが、預入日のレートがないため換算できません。合計には含めていません。",
+l_required:"必須",
+f_noConvert:"円から両替せず、外貨のまま預ける",
+hint_noConvert:"現地通貨や、すでに持っている外貨をそのまま預ける場合はこちらです。為替レートの入力が不要になり、損益分岐レートは出ません。",
+spread_how_title:"スプレッドの調べ方",
+spread_how1:"銀行のレート表で、預ける通貨の行にあるTTSとTTBの2つを写します。多くの銀行はこの2つだけを載せており、仲値（TTM）は載せていません。仲値は（TTS＋TTB）÷2で求まるので、こちらで計算します。",
+spread_how2:"片道の取り分は（TTS − 仲値）÷ 仲値で、往復ではその2倍がかかります。計算は自動で行うので、表の数字をそのまま入れてください。",
+spread_how3:"銀行によっては、インターネットバンキングと窓口でレートが違います。実際に使うほうの表を見てください。",
+spread_how_ex:"例：TTSに159.50、TTBに157.50と入れると、仲値158.50、片道0.63%、往復1.26%と表示されます。",
+spread_how_where:"レート表は下の「レートの調べ方」のリンクから開けます。通貨によってスプレッドの幅は大きく違うので、必ず預ける通貨の行を見てください。",
+spread_lede:"円と外貨を行き来する場合、レートに含まれる銀行の取り分が往復でかかります。手数料として別に請求されないため、最も見落とされやすいコストです。銀行のレート表から2つの数字を写してください。",
+spread_zero:"スプレッドはゼロ（両替しない）"     ,
+spread_none_note:"現地通貨をそのまま預ける場合や、すでに外貨を持っていて両替しない場合に選んでください。",
+
+/* ---- 6. FX / break-even ---- */
+sec_fx:"為替",
+f_fxStart:"預入日のレート",
+hint_fxStart:"預けた日、または今日のレートです。将来のレートは入力しません。",
+fx_where:"銀行のレート表、または為替情報サイトで確認できます。",
+fx_link_label:"レートの調べ方",
+breakeven_title:"損益分岐レート",
+breakeven_lede:"満期時にこのレートを下回ると、円に戻したときに元本を割ります。",
+breakeven_value:"1{ccy} = {rate}",
+breakeven_distance:"現在のレートとの差は{diff}です。",
+breakeven_far:"損益分岐レートから離れているため、レートを細かく詰めても結論は変わりません。",
+breakeven_near:"損益分岐レートに近いため、レートの精度が結論を左右します。",
+
+/* ---- 7. results ---- */
+sec_result:"結果",
+tab_summary:"手取り",
+tab_breakeven:"損益分岐レート",
+tab_sensitivity:"レートが動いたら",
+tab_detail:"内訳",
+r_netGain:"手取りの純増額",
+r_maturity:"満期時の元利合計",
+r_grossInterest:"利息の合計（税引前）",
+r_wht:"現地の源泉税",
+r_costs:"コストの合計",
+r_nominalRate:"表面の年利",
+r_effectiveRate:"実質の年率",
+r_effective_note:"コストと源泉税を引いた後の増え方を、複利で年率に直した数字です。",
+r_prompt:"条件を入力すると結果が出ます。",
+sens_title:"満期時のレートごとの損益",
+sens_lede:"満期時のレートを上下に振って、円に戻したときの損益を並べたものです。どのレートになるかを予測するものではありません。網掛けの行が損益分岐点の近くです。",
+sens_col_rate:"満期時のレート",
+sens_col_yen:"円に戻した金額",
+sens_col_pl:"損益",
+
+/* ---- 8. alerts ---- */
+alert_negative:"コストが利息を上回っています。この条件では手取りがマイナスです。",
+alert_dp_over:"預金額が預金保護の上限を超えています。",
+alert_dp_none:"この国には預金保護制度がありません。",
+alert_dp_notCovered:"この預金は、預金保護の対象外にあたる可能性があります。",
+alert_missing:"まだ入力していないコスト項目が{n}件あります。かからない項目には0を入れておくと、確認済みであることが残ります。",
+
+/* ---- 9. deposit protection ---- */
+sec_dp:"預金保護",
+dp_lede:"この国の預金保護制度の条件です。当てはまるかどうかは、ご自身の口座の条件と照らして判断してください。",
+dp_scheme:"制度",
+dp_limit:"上限額",
+dp_conds:"条件",
+dp_src:"出典",
+dp_asOf:"確認日",
+dp_unverified:"この国の預金保護は未確認です。",
+dp_none_label:"制度なし",
+
+dp_kh_none:"預金保護制度はありません。設立に向けた動きはありますが、施行を確認できる公表資料は見当たりません。",
+dp_us_ccy:"外貨建ての預金も対象です。保護額は米ドル換算で判定されます。",
+dp_us_branch:"米国内の店舗に預けた場合に限ります。米国の銀行の海外支店に預けた預金は、米国内でも払い戻せる契約であっても対象外です。",
+dp_us_scope:"上限額は、口座の所有区分ごとに適用されます。単独名義と共同名義は別枠で計算されます。",
+dp_us_nonres:"米国の市民・居住者に限定されません。",
+dp_ge_ccy:"通貨を問いません。",
+dp_ge_nonres:"非居住者の個人・法人も対象です。",
+dp_sg_ccy:"シンガポールドル建ての預金のみが対象です。外貨預金、仕組預金、投資商品は対象外です。",
+dp_sg_nonres:"銀行以外の預金者が対象です。",
+dp_hk_ccy:"通貨を問いません。",
+dp_hk_term:"満期5年以内の預金が対象です。5年を超える定期預金は対象外です。",
+
+/* ---- 10. rare costs note ---- */
+rare_title:"入力欄にはないが、条件によっては発生する費用",
+rare_lede:"該当するものがあれば、「その他の費用」に入れてください。",
+rare_minBalance:"最低残高を下回った場合の手数料",
+rare_closing:"口座解約手数料。開設から短期間で解約する場合にかかることがあります。",
+rare_dormant:"休眠口座の手数料と、口座を再開するための費用",
+rare_atm:"ATMの引き出し手数料と、海外での利用にかかる事務手数料",
+rare_purpose:"送金の目的や資金の出どころを証明する書類の準備にかかる費用",
+rare_refund:"租税条約の限度税率を超えて源泉徴収された場合の、現地での還付請求にかかる費用",
+rare_cert:"残高証明書などを、口座開設時以外に取り寄せる場合の費用",
+rare_kyc:"本人確認書類の更新と再提出にかかる費用。パスポートなどの有効期限が切れると、書類を出し直すまで口座が使えなくなることがあります。",
+
+/* ---- 11. sources / notes ---- */
+sec_src:"データについて",
+src_tax_title:"源泉税率",
+src_tax_note:"日本と租税条約がある国は条約上の利子の限度税率、ない国は現地の国内法による非居住者向け税率を代表値として収録しています。預金の種類や条約の適用条件によって同じ国でも異なる場合があります。",
+src_dp_title:"預金保護",
+src_dp_note:"各国の当局が公表している資料をもとにしています。制度は改正されるため、確認日以降に変わっている可能性があります。",
+src_updated:"確認日：{date}",
+
+/* ---- 12. actions ---- */
+act_title:"結果を保存・共有する",
+act_sub:"あとで見返したり、銀行や税理士に相談するときにお使いください。",
+act_print:"印刷 / PDFで保存",
+act_share:"この条件のURLをコピー",
+act_shared:"コピーしました",
+act_note:"「印刷 / PDFで保存」では、印刷画面の送信先で「PDFに保存」を選ぶとPDFになります。URLには入力した条件のみが含まれ、サーバーには何も送信されません。ブラウザの履歴には残ります。",
+print_inputs:"入力した条件",
+
+/* ---- 13. disclaimer ---- */
+disc_title:"免責事項",
+disc1:"本ツールは概算であり、正式な計算書ではありません。",
+disc2:"作成者は税理士ではなく、税務・法務上の助言を行うものではありません。",
+disc3:"利息の計算方法、日数の数え方、手数料は銀行によって異なります。実際の金額は取引先の銀行にご確認ください。",
+disc4:"預金保護の条件は国により異なり、改正されます。ご自身の口座が対象になるかは、預け先の銀行と各国当局にご確認ください。",
+disc5:"為替レートは入力された値をそのまま使います。将来のレートを予測するものではありません。",
+disc6:"日本での課税関係（確定申告の要否、外国税額控除）は本ツールの対象外です。ここで出るのは現地の源泉税までです。",
+disc7:"最終的な判断は、必ず専門家にご相談ください。",
+
+/* ---- 14. footer ---- */
+copyright:"© 2026 fpyamamoto. All Rights Reserved.",
+copyrightNote:"無断複製・再配布を禁じます",
+
+/* ---- 15. layout labels ---- */
+sec_shared:"共通の条件",
+f_currency:"通貨",
+f_tts:"TTS（円→外貨）",
+f_ttb:"TTB（外貨→円）",
+hint_tts:"レート表の「TTS」「円→外貨」「売相場」の欄です。円を外貨に替えるときのレートで、2つのうち高いほうです。",
+hint_ttb:"同じ行の「TTB」「外貨→円」「買相場」の欄です。外貨を円に戻すときのレートで、2つのうち低いほうです。",
+spread_computed:"片道 {one} ／ 往復 {both}",
+spread_computed_mid:"仲値（TTM）＝ {mid}",
+spread_computed_lbl:"この2つから計算したスプレッド",
+spread_swapped:"TTSはTTBより高い値になります。2つの数字が入れ替わっていないかご確認ください。",
+spread_need_rates:"TTSとTTBの両方を入力すると、スプレッドを自動で計算します。",
+l_cardTitle:"預金 {n}",
+l_addCard:"預金を追加",
+l_addHint:"1つだけでも使えます。追加すると最大3つまで並べて表示できます。",
+l_costTotal:"この預金にかかるコストの合計",
+l_costPerDeposit:"コストは預金ごとに入力してください。通貨や送金経路が違えばコストも変わります。",
+l_removeCard:"削除",
+l_col_period:"回",
+l_col_days:"日数",
+l_col_gross:"利息（税引前）",
+l_col_net:"税引後",
+},
+
+en: {
+
+/* ---- 1. header ---- */
+title:"Overseas Deposit Yield Calculator",
+subtitle:"The real return on a deposit, once the hidden costs are counted in.",
+chip1:"Savings and time deposits",
+chip2:"15 cost items",
+chip3:"Deposit protection in 26 countries",
+langBtn:"日本語",
+
+/* ---- 2. deposit input ---- */
+sec_deposit:"Deposit terms",
+f_country:"Country",
+f_currency:"Currency",
+f_principal:"Principal",
+f_rate:"Annual rate (%)",
+f_type:"Type of deposit",
+type_savings:"Savings",
+type_time:"Time deposit",
+f_start:"Start date",
+f_end:"End date",
+hint_end_savings:"A savings account has no maturity, so set the date you want to measure to.",
+hint_end_time:"Set the maturity date.",
+f_period_shown:"Term",
+period_fmt:"{y}y {m}m ({d} days)",
+hint_rate_savings:"Savings rates move. This calculation assumes the rate you enter stays fixed.",
+f_start_shared:"The start date is shared across every deposit shown side by side.",
+
+/* ---- 3. interest terms ---- */
+sec_terms:"Interest terms",
+f_payout:"Interest paid",
+payout_monthly:"Monthly",
+payout_quarterly:"Quarterly",
+payout_semi:"Semi-annually",
+payout_annual:"Annually",
+payout_maturity:"At maturity",
+f_compound:"Interest received is",
+compound_yes:"Added to principal",
+compound_no:"Paid out elsewhere",
+hint_compound:"When added, the amount after withholding tax is what compounds. Advertised yields are calculated before tax, so the figures will differ.",
+f_wht:"Local withholding tax (%)",
+hint_wht:"Selecting a country fills in a representative rate. Override it if your actual rate differs.",
+f_daycount:"Days in a year",
+daycount_365:"365 days",
+daycount_360:"360 days",
+hint_daycount:"Check your deposit agreement or the bank's website. If unsure, leave it at 365.",
+daycount_diff:"Under these terms, 365 and 360 differ by about {amt}.",
+
+/* ---- 4. cost section ---- */
+sec_cost:"Account setup and running costs",
+cost_lede:"Costs that the headline rate does not show. Fill in what you know; blanks count as zero.",
+stage_entry:"Getting in",
+stage_exit:"Getting out",
+stage_ongoing:"While held",
+stage_other:"Other",
+cost_total_label:"Enter the total for the whole term",
+cost_ccy_label:"Currency",
+cost_where:"Where to look",
+cost_ask:"What to ask",
+
+cost_remitOut_name:"Outward remittance fee (home bank)",
+cost_remitOut_desc:"Charged by the sending bank on an international transfer.",
+cost_remitOut_where:"Your bank's fee schedule, under international or outward transfers.",
+cost_remitOut_ask:"\"What is the fee for an international transfer, and does it differ online?\"",
+
+cost_intermed_name:"Intermediary bank fee",
+cost_intermed_desc:"Deducted in transit by correspondent banks. It depends on the routing and is often not known in advance.",
+cost_intermed_where:"Not knowable in advance. If you have sent before, compare the amount sent with the amount received.",
+cost_intermed_ask:"\"Who bears the correspondent bank charges on this transfer?\"",
+
+cost_remitIn_name:"Receiving bank fee",
+cost_remitIn_desc:"Charged by the local bank for accepting an inward transfer.",
+cost_remitIn_where:"The local bank's fee schedule, under inward remittance.",
+cost_remitIn_ask:"\"Is anything deducted before an incoming transfer reaches the account?\"",
+
+cost_spreadOut_name:"FX spread (converting in)",
+cost_spreadOut_desc:"The bank's margin built into the rate when you buy the foreign currency. It is not billed separately, so it is easy to miss.",
+cost_spreadOut_where:"The bank's rate board. The gap between the selling rate and the mid rate is the spread.",
+cost_spreadOut_ask:"\"What are your selling and mid rates for this currency?\"",
+
+cost_acctOpen_name:"Account opening fee",
+cost_acctOpen_desc:"Upfront cost of opening the local account, separate from any minimum deposit.",
+cost_acctOpen_where:"The local bank's account opening page. Non-resident terms are often on a separate page.",
+cost_acctOpen_ask:"\"What does it cost a non-resident to open an account?\"",
+
+cost_cardIssue_name:"Card issuance fee",
+cost_cardIssue_desc:"Cost of issuing a debit or credit card tied to the account.",
+cost_cardIssue_where:"The local bank's card page, which may be separate from the account fee schedule.",
+cost_cardIssue_ask:"\"What does card issuance cost, and is it mandatory?\"",
+
+cost_docFee_name:"Documents: postage, notarisation, translation",
+cost_docFee_desc:"Cost of submitting home-country documents to open the account, or of obtaining certificates later.",
+cost_docFee_where:"The bank's document checklist, plus notary and translation price lists.",
+cost_docFee_ask:"\"Do the documents need notarisation or translation? Are originals required by post?\"",
+
+cost_remitBack_name:"Outward remittance fee (local bank)",
+cost_remitBack_desc:"Charged by the local bank when you send the money home at maturity.",
+cost_remitBack_where:"The local bank's fee schedule, under outward remittance.",
+cost_remitBack_ask:"\"What does an outward transfer cost, and what documents are needed?\"",
+
+cost_spreadBack_name:"FX spread (converting back)",
+cost_spreadBack_desc:"The bank's margin built into the rate when you sell the foreign currency. It applies again on the way out.",
+cost_spreadBack_where:"The bank's rate board. The gap between the buying rate and the mid rate is the spread.",
+cost_spreadBack_ask:"\"What are your buying and mid rates for this currency?\"",
+
+cost_acctMaint_name:"Account maintenance fee",
+cost_acctMaint_desc:"Charged monthly or annually just for holding the account. Common on overseas accounts.",
+cost_acctMaint_where:"The local bank's fee schedule, often called a maintenance fee or service charge.",
+cost_acctMaint_ask:"\"What is the maintenance fee, and what balance waives it?\"",
+
+cost_ebank_name:"Online and mobile banking fees",
+cost_ebank_desc:"A monthly or annual charge for online access. Some overseas banks charge for it, and some also charge for the security token used to authorise transfers.",
+cost_ebank_where:"The local bank's fee schedule, under internet, mobile or digital banking. Token fees may be listed separately.",
+cost_ebank_ask:"\"What does online and mobile banking cost, is a security token required, and what does a replacement cost?\"",
+cost_cardMaint_name:"Card annual fee",
+cost_cardMaint_desc:"Annual cost of the card, sometimes billed separately from the account fee.",
+cost_cardMaint_where:"The local bank's card page, under annual fee.",
+cost_cardMaint_ask:"\"What is the annual card fee, and does it apply if the card is unused?\"",
+
+cost_advisor_name:"Tax or legal adviser fees",
+cost_advisor_desc:"Cost of filing at home, including any reporting of overseas assets.",
+cost_advisor_where:"Your adviser's fee schedule. Ask whether overseas holdings add a surcharge.",
+cost_advisor_ask:"\"How much does overseas deposit interest add to the filing fee?\"",
+
+cost_travel_name:"Travel to the country",
+cost_travel_desc:"Flights and accommodation if you have to appear in person to open the account.",
+cost_travel_where:"Actual travel costs. Confirm with the bank whether a visit is required.",
+cost_travel_ask:"\"Do I have to appear in person, or can this be done remotely?\"",
+
+cost_misc_name:"Other costs",
+cost_misc_desc:"Anything not covered above, such as passbook fees or ATM withdrawal charges.",
+cost_misc_where:"The local bank's full fee schedule. Names vary by bank.",
+cost_misc_ask:"\"Are there any other charges on this account?\"",
+
+/* ---- 5. spread block ---- */
+spread_title:"Effect of the FX spread",
+need_lede:"Not enough has been entered yet to calculate.",
+need_order:"The end date must be later than the start date.",
+need_fxForJpy:"A home-currency cost was entered, but without a rate it cannot be converted, so it is left out of the total.",
+l_required:"Required",
+f_noConvert:"Deposit the currency as it is, without converting",
+hint_noConvert:"For local currency, or currency you already hold. No rate is needed and no break-even rate is shown.",
+spread_how_title:"Finding the spread",
+spread_how1:"Copy the selling and buying rates from the row for your currency. Most banks publish only those two; the mid rate is (selling + buying) ÷ 2 and is worked out here.",
+spread_how2:"The one-way margin is (selling − mid) ÷ mid, and a round trip costs twice that. It is all worked out for you.",
+spread_how3:"Some banks quote different rates online and over the counter. Use the board for the channel you will actually use.",
+spread_how_ex:"Example: 159.50 and 157.50 gives a mid of 158.50, 0.63% each way and 1.26% round trip.",
+spread_how_where:"Open a rate board from the links below, and read the row for the currency you are depositing.",
+spread_lede:"If you convert in and out of the currency, the bank's margin applies both ways. It is never billed separately, which is what makes it easy to miss. Copy two figures across from the rate board.",
+spread_zero:"No spread (no conversion)",
+spread_none_note:"Choose this if you already hold the currency and never convert it.",
+
+/* ---- 6. FX / break-even ---- */
+sec_fx:"Exchange rate",
+f_fxStart:"Rate at the start",
+hint_fxStart:"The rate on the day you deposited, or today's. No future rate is entered.",
+fx_where:"Available from your bank's rate board or an FX information site.",
+fx_link_label:"Where to find rates",
+breakeven_title:"Break-even rate",
+breakeven_lede:"Below this rate at maturity, converting back leaves you with less than you started with.",
+breakeven_value:"1 {ccy} = {rate}",
+breakeven_distance:"That is {diff} away from the current rate.",
+breakeven_far:"The break-even rate is far enough away that a more precise rate would not change the conclusion.",
+breakeven_near:"The break-even rate is close, so the precision of the rate matters here.",
+
+/* ---- 7. results ---- */
+sec_result:"Result",
+tab_summary:"Net",
+tab_breakeven:"Break-even rate",
+tab_sensitivity:"If the rate moves",
+tab_detail:"Breakdown",
+r_netGain:"Net gain after costs",
+r_maturity:"Balance at maturity",
+r_grossInterest:"Total interest before tax",
+r_wht:"Local withholding tax",
+r_costs:"Total costs",
+r_nominalRate:"Headline rate",
+r_effectiveRate:"Effective annual rate",
+r_effective_note:"The growth left after tax and costs, converted back to an annual rate on a compound basis.",
+r_prompt:"Enter the terms to see a result.",
+sens_title:"Outcome by rate at maturity",
+sens_lede:"The same deposit converted back at a range of rates. It does not predict which rate will apply. The shaded row is near break-even.",
+sens_col_rate:"Rate at maturity",
+sens_col_yen:"Converted back",
+sens_col_pl:"Gain or loss",
+
+/* ---- 8. alerts ---- */
+alert_negative:"Costs exceed the interest. The net result is negative under these terms.",
+alert_dp_over:"The deposit is above the protection ceiling.",
+alert_dp_none:"This country has no deposit protection scheme.",
+alert_dp_notCovered:"This deposit may fall outside the protection scheme.",
+alert_missing:"{n} cost items are still blank. Enter 0 for the ones that do not apply, so they read as checked rather than skipped.",
+
+/* ---- 9. deposit protection ---- */
+sec_dp:"Deposit protection",
+dp_lede:"The conditions of the scheme in this country. Compare them against your own account to see whether it applies.",
+dp_scheme:"Scheme",
+dp_limit:"Ceiling",
+dp_conds:"Conditions",
+dp_src:"Source",
+dp_asOf:"Verified",
+dp_unverified:"Deposit protection for this country has not been verified.",
+dp_none_label:"No scheme",
+
+dp_kh_none:"There is no deposit protection scheme. Work towards establishing one is under way, but no published material confirms that a scheme is in force.",
+dp_us_ccy:"Deposits denominated in a foreign currency are covered. Coverage is measured as the US dollar equivalent.",
+dp_us_branch:"Only deposits at offices inside the United States. Deposits at foreign branches of US banks are excluded, even if also payable in the US.",
+dp_us_scope:"The ceiling applies per account ownership category, so single and joint accounts are counted separately.",
+dp_us_nonres:"Coverage is not limited to US citizens or residents.",
+dp_ge_ccy:"Any currency is covered.",
+dp_ge_nonres:"Non-resident individuals and entities are covered.",
+dp_sg_ccy:"Only Singapore dollar deposits are covered. Foreign currency deposits, structured deposits and investment products are excluded.",
+dp_sg_nonres:"Covers non-bank depositors.",
+dp_hk_ccy:"Any currency is covered.",
+dp_hk_term:"Only deposits with a maturity of five years or less. Longer time deposits are excluded.",
+
+/* ---- 10. rare costs note ---- */
+rare_title:"Costs with no input field that can still arise",
+rare_lede:"If any apply, add them under Other costs.",
+rare_minBalance:"Charges for falling below a minimum balance",
+rare_closing:"Account closing fee, sometimes charged if you close soon after opening",
+rare_dormant:"Dormant account charges and the cost of reactivating",
+rare_atm:"ATM withdrawal fees and foreign usage charges",
+rare_purpose:"Cost of documenting the purpose or source of a transfer",
+rare_refund:"Cost of reclaiming tax withheld above a treaty ceiling",
+rare_cert:"Cost of obtaining balance certificates after account opening",
+rare_kyc:"Cost of renewing and resubmitting identity documents. An expired passport can lock the account until new documents are filed.",
+
+/* ---- 11. sources / notes ---- */
+sec_src:"About the data",
+src_tax_title:"Withholding tax rates",
+src_tax_note:"Representative rates: the treaty ceiling on interest where a tax treaty with Japan exists, and the domestic non-resident rate where it does not. Actual rates can differ by deposit type and treaty conditions.",
+src_dp_title:"Deposit protection",
+src_dp_note:"Based on material published by each country's authorities. Schemes are amended, so conditions may have changed since the date verified.",
+src_updated:"Verified {date}",
+
+/* ---- 12. actions ---- */
+act_title:"Save or share the result",
+act_sub:"For later reference, or to discuss with a bank or adviser.",
+act_print:"Print / save as PDF",
+act_share:"Copy a link to these terms",
+act_shared:"Copied",
+act_note:"In the print dialog, choose Save as PDF to get a file. The link carries only the values you entered; nothing is sent to a server, though it will appear in your browser history.",
+print_inputs:"Terms entered",
+
+/* ---- 13. disclaimer ---- */
+disc_title:"Disclaimer",
+disc1:"This tool produces estimates, not a formal statement.",
+disc2:"The author is not a tax professional and gives no tax or legal advice.",
+disc3:"Interest conventions, day counts and fees vary by bank. Confirm actual figures with your own bank.",
+disc4:"Protection conditions differ by country and are amended. Confirm with the bank and the relevant authority.",
+disc5:"Exchange rates are used exactly as entered. Nothing here forecasts a future rate.",
+disc6:"Japanese tax treatment is out of scope. Only local withholding tax is shown here.",
+disc7:"Consult a professional before acting on any of this.",
+
+/* ---- 14. footer ---- */
+copyright:"© 2026 fpyamamoto. All Rights Reserved.",
+copyrightNote:"Unauthorised reproduction or redistribution is prohibited.",
+
+/* ---- 15. layout labels ---- */
+sec_shared:"Shared terms",
+f_currency:"Currency",
+f_tts:"Selling rate (TTS)",
+f_ttb:"Buying rate (TTB)",
+hint_tts:"The selling column on the rate board — what you pay to buy the currency. The higher of the two.",
+hint_ttb:"The buying column on the same row — what you get selling it back. The lower of the two.",
+spread_computed:"{one} each way / {both} round trip",
+spread_computed_mid:"Mid rate (TTM) = {mid}",
+spread_computed_lbl:"Spread calculated from these two",
+spread_swapped:"The selling rate should be above the buying rate. Check that the two are not swapped.",
+spread_need_rates:"Enter both rates and the spread is worked out for you.",
+l_cardTitle:"Deposit {n}",
+l_addCard:"Add a deposit",
+l_addHint:"One deposit is enough. Add more to show up to three side by side.",
+l_costTotal:"Total cost for this deposit",
+l_costPerDeposit:"Costs are entered per deposit, since currency and routing change what they are.",
+l_removeCard:"Remove",
+l_col_period:"No.",
+l_col_days:"Days",
+l_col_gross:"Interest before tax",
+l_col_net:"After tax",
+},
+
+};
+
+
+
+/* =========================== state =========================== */
+let LANG="ja";
+const MAXCARDS=3;
+let state={ start:"", deps:[] };
+
+function blankDeposit(){
+  const costs={};
+  COSTS.forEach(c=>{ costs[c.id]={amt:"", ccy:c.ccy}; });
+  const kh=COUNTRIES.findIndex(c=>c.name==="カンボジア");
+  const ci=kh>=0?kh:0;
+  const cr=COUNTRIES[ci] && COUNTRIES[ci].rate!==null ? String(+(COUNTRIES[ci].rate*100).toFixed(6)) : "";
+  return {
+    country:ci, currency:"USD", principal:"", rate:"", type:"time",
+    end:"", payN:0, compound:true, wht:cr, basis:365, fx:"", noConv:false, spread:null,
+    zeroSpread:false, tts:"", ttb:"", costs:costs
+  };
+}
+function t(k){ const v=I18N[LANG][k]; return v===undefined ? k : v; }
+function fill(k,v){ return String(t(k)).replace(/\{(\w+)\}/g, (m,g)=> (v[g]!==undefined?v[g]:m)); }
+
+/* =========================== formatting =========================== */
+function decOf(code){ const c=CURRENCIES.find(x=>x.code===code); return c?c.dec:2; }
+function fmt(n,dec){
+  if(n===null||n===undefined||!isFinite(n)) return "—";
+  const d=dec===undefined?0:dec;
+  const s=Math.abs(n).toFixed(d);
+  const parts=s.split(".");
+  parts[0]=parts[0].replace(/\B(?=(\d{3})+(?!\d))/g,",");
+  return (n<0?"−":"")+parts.join(".");
+}
+function money(n,code){ return fmt(n,decOf(code))+" "+code; }
+function pct(n,d){ return n===null||!isFinite(n) ? "—" : (n*100).toFixed(d===undefined?2:d)+"%"; }
+function digitsBefore(str,pos){ let c=0; for(let i=0;i<pos&&i<str.length;i++) if(/\d/.test(str[i])) c++; return c; }
+function posAfterDigits(str,n){
+  if(n<=0) return 0;
+  let c=0;
+  for(let i=0;i<str.length;i++){ if(/\d/.test(str[i])){ c++; if(c===n) return i+1; } }
+  return str.length;
+}
+/* every grouped field (principal, rates, costs) is a positive quantity,
+   so a minus sign is dropped rather than carried through */
+function groupNumeric(raw){
+  let s=String(raw).replace(/[^\d.]/g,"");
+  const i=s.indexOf(".");
+  if(i>=0) s=s.slice(0,i+1)+s.slice(i+1).replace(/\./g,"");
+  const p=s.split(".");
+  p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,",");
+  return p.join(".");
+}
+function unformat(v){ const n=parseFloat(String(v).replace(/,/g,"")); return isFinite(n)?n:0; }
+
+/* =========================== safe helpers =========================== */
+function warn(){ try{ if(typeof console!=="undefined"&&console&&console.warn) console.warn.apply(console,arguments);}catch(e){} }
+function el(tag,cls,txt){ const n=document.createElement(tag); if(cls)n.className=cls; if(txt!==undefined)n.textContent=txt; return n; }
+
+/* =========================== deposit -> engine input =========================== */
+function toCalc(d){
+  const fx=unformat(d.fx);
+  let costFcy=0, costJpy=0;
+  COSTS.forEach(c=>{
+    if(c.spread) return;
+    /* a shared link could carry a negative; a cost never reduces what you pay */
+    const v=Math.abs(unformat(d.costs[c.id].amt));
+    if(!v) return;
+    if(d.costs[c.id].ccy==="jpy") costJpy+=v; else costFcy+=v;
+  });
+  const sp = (d.noConv || d.zeroSpread) ? 0 : spreadFrom(d);
+  return {
+    principal:unformat(d.principal), rate:unformat(d.rate)/100,
+    wht:unformat(d.wht)/100, basis:d.basis, payN:d.payN,
+    compound:d.compound, start:state.start, end:d.end,
+    fx:fx, spread:sp, costFcy:costFcy, costJpy:costJpy
+  };
+}
+/* which required inputs are still empty, in the order they appear on screen */
+function missingInputs(d){
+  const out=[];
+  if(!ymd(state.start)) out.push(t("f_start"));
+  if(!(unformat(d.principal)>0)) out.push(t("f_principal"));
+  if(!ymd(d.end)) out.push(t("f_end"));
+  if(!d.noConv && !(unformat(d.fx)>0)) out.push(t("f_fxStart"));
+  return out;
+}
+function needBlock(d){
+  const r=calcDeposit(toCalc(d));
+  const miss=missingInputs(d);
+  if(r.ok && !miss.length) return null;
+  if(!r.ok && r.reason==="order"){ return el("div","note",t("need_order")); }
+  const box=el("div","note");
+  box.appendChild(el("div",null,t("need_lede")));
+  const ul=el("ul","plain");
+  miss.forEach(x=>ul.appendChild(el("li",null,x)));
+  box.appendChild(ul);
+  return box;
+}
+/* a home-currency cost silently dropped for want of a rate */
+function jpyCostUnconverted(d){
+  const c=toCalc(d);
+  return c.costJpy>0 && !(c.fx>0);
+}
+/* one-way spread implied by the mid and selling rates the user copied across */
+function midFrom(d){
+  const sell=unformat(d.tts), buy=unformat(d.ttb);
+  return (sell>0 && buy>0) ? (sell+buy)/2 : 0;
+}
+function spreadFrom(d){
+  const sell=unformat(d.tts), buy=unformat(d.ttb);
+  if(!(sell>0) || !(buy>0)) return 0;
+  const sp=(sell-buy)/(sell+buy);   /* = (TTS - TTM) / TTM */
+  return sp>0 ? sp : 0;
+}
+/* a field the user has actually filled in, even with a zero */
+function hasAmt(d,id){ return /\d/.test(String(d.costs[id].amt)); }
+function missingCosts(d){
+  return COSTS.filter(c=>!c.spread && !hasAmt(d,c.id)).length;
+}
+
+/* =========================== rendering: cards =========================== */
+function renderCards(){
+  const host=document.getElementById("cards");
+  host.textContent="";
+  state.deps.forEach((d,i)=>host.appendChild(depositCard(d,i)));
+  const add=document.getElementById("addBtn");
+  add.style.display = state.deps.length>=MAXCARDS ? "none" : "";
+  add.textContent = "＋ " + t("l_addCard");
+}
+function depositCard(d,i){
+  const card=el("div","card");
+  const head=el("div","cardhead");
+  head.appendChild(el("h3",null,fill("l_cardTitle",{n:i+1})));
+  if(state.deps.length>1){
+    const rm=el("button","mini tapok",t("l_removeCard"));
+    rm.type="button";
+    rm.onclick=()=>{ state.deps.splice(i,1); renderAll(); };
+    head.appendChild(rm);
+  } else head.appendChild(el("span"));
+  card.appendChild(head);
+
+  /* --- country / currency --- */
+  const cc=el("div","row2");
+  cc.appendChild(selectField("f_country", COUNTRIES.map((c,idx)=>({v:idx, label:LANG==="ja"?c.name:c.nameEn})),
+    d.country, v=>{ d.country=+v; const c=COUNTRIES[d.country];
+      if(c.rate!==null && c.rate!==undefined) d.wht=String(+(c.rate*100).toFixed(6));
+      renderAll(); }));
+  cc.appendChild(selectField("f_currency", CURRENCIES.map(c=>({v:c.code,label:c.code})),
+    d.currency, v=>{ d.currency=v; renderAll(); }));
+  card.appendChild(cc);
+
+  /* the exchange rate decides most of the outcome, so it sits with the currency */
+  if(!d.noConv){
+    const fxF=textField("f_fxStart", d.fx, v=>{ d.fx=v; recompute(); }, true);
+    fxF.querySelector("label").appendChild(el("span","req",t("l_required")));
+    fxF.querySelector(".hint").textContent=t("hint_fxStart");
+    card.appendChild(fxF);
+    card.appendChild(el("p","hint",t("fx_where")));
+    card.appendChild(fxLinks());
+  }
+  const ncW=el("label","chk");
+  const ncB=el("input"); ncB.type="checkbox"; ncB.checked=d.noConv;
+  ncB.onchange=()=>{ d.noConv=ncB.checked; renderAll(); };
+  ncW.appendChild(ncB); ncW.appendChild(el("span",null,t("f_noConvert")));
+  card.appendChild(ncW);
+  if(d.noConv) card.appendChild(el("p","hint",t("hint_noConvert")));
+
+  const cnote=COUNTRIES[d.country] ? (LANG==="ja"?COUNTRIES[d.country].note:COUNTRIES[d.country].noteEn) : "";
+  if(cnote) card.appendChild(el("p","hint",cnote));
+
+  /* --- principal / rate --- */
+  const pr=el("div","row2");
+  pr.appendChild(textField("f_principal", d.principal, v=>{ d.principal=v; recompute(); }, true));
+  pr.appendChild(textField("f_rate", d.rate, v=>{ d.rate=v; recompute(); }, false));
+  card.appendChild(pr);
+
+  /* --- type / end date --- */
+  card.appendChild(segField("f_type",
+    [{v:"savings",label:t("type_savings")},{v:"time",label:t("type_time")}],
+    d.type, v=>{ d.type=v; renderAll(); }));
+  const endF=textField("f_end", d.end, v=>{ d.end=v; recompute(); }, false, "date");
+  endF.querySelector(".hint").textContent = d.type==="savings" ? t("hint_end_savings") : t("hint_end_time");
+  card.appendChild(endF);
+
+  const sdt=ymd(state.start), edt=ymd(d.end);
+  if(sdt&&edt&&edt>sdt){
+    const sp=span(sdt,edt);
+    const p=el("p","hint");
+    p.appendChild(el("span","nowrap",t("f_period_shown")+"：" ));
+    p.appendChild(el("span","num",fill("period_fmt",{y:sp.y,m:sp.m,d:fmt(sp.d,0)})));
+    card.appendChild(p);
+  }
+  if(d.type==="savings") card.appendChild(el("p","hint",t("hint_rate_savings")));
+
+  /* --- interest terms --- */
+  const dt1=el("details"); dt1.open=true;
+  dt1.appendChild(el("summary",null,t("sec_terms")));
+  const b1=el("div","dbody");
+  b1.appendChild(selectField("f_payout", PAYOUT.map(p=>({v:p.n,label:t("payout_"+p.id)})),
+    d.payN, v=>{ d.payN=+v; renderAll(); }));
+  if(d.payN!==0){
+    b1.appendChild(segField("f_compound",
+      [{v:"1",label:t("compound_yes")},{v:"0",label:t("compound_no")}],
+      d.compound?"1":"0", v=>{ d.compound=(v==="1"); recompute(); }));
+    b1.appendChild(el("p","hint",t("hint_compound")));
+  }
+  b1.appendChild(textField("f_wht", d.wht, v=>{ d.wht=v; recompute(); }, false));
+  b1.appendChild(el("p","hint",t("hint_wht")));
+  b1.appendChild(segField("f_daycount",
+    [{v:"365",label:t("daycount_365")},{v:"360",label:t("daycount_360")}],
+    String(d.basis), v=>{ d.basis=+v; recompute(); }));
+  b1.appendChild(el("p","hint",t("hint_daycount")));
+  const gapP=el("p","hint");
+  const gap=daycountGap(toCalc(d));
+  if(gap!==null && gap>0) gapP.textContent=fill("daycount_diff",{amt:money(gap,d.currency)});
+  b1.appendChild(gapP);
+  dt1.appendChild(b1); card.appendChild(dt1);
+
+  return card;
+}
+function fxLinks(){
+  const links=el("p","hint");
+  links.appendChild(el("b",null,t("fx_link_label")+"："));
+  FXLINKS.forEach((L,k)=>{
+    if(k) links.appendChild(document.createTextNode(" / "));
+    const a=el("a",null,LANG==="ja"?L.ja:L.en);
+    a.href=L.url; a.target="_blank"; a.rel="noopener";
+    links.appendChild(a);
+  });
+  return links;
+}
+
+/* ---- costs live in their own section, one column per deposit ---- */
+function renderCosts(){
+  const host=document.getElementById("costcols");
+  FIELD_SEQ=1000;   /* keep the cost column's ids clear of the deposit cards' */
+  host.textContent="";
+  state.deps.forEach((d,i)=>{
+    const col=el("div","card");
+    col.appendChild(el("h3",null,fill("l_cardTitle",{n:i+1})));
+    d.__refs={stage:{},spread:{},total:null};
+
+    const tot=el("div","costtotal");
+    tot.appendChild(el("span","lbl",t("l_costTotal")));
+    const amt=el("span","amt","—");
+    tot.appendChild(amt);
+    d.__refs.total=amt;
+    col.appendChild(tot);
+    const need=el("div");
+    d.__refs.need=need;
+    col.appendChild(need);
+
+    /* the spread drives two of the cost rows, so it is set here.
+       Someone who never converts has no spread, so the block is dropped. */
+    if(!d.noConv){
+    col.appendChild(el("p","costname",t("spread_title")));
+    col.appendChild(el("p","hint",t("spread_lede")));
+    const chk=el("label","chk");
+    const cb=el("input"); cb.type="checkbox"; cb.checked=d.zeroSpread;
+    cb.onchange=()=>{ d.zeroSpread=cb.checked; renderCosts(); recompute(); };
+    chk.appendChild(cb); chk.appendChild(el("span",null,t("spread_zero")));
+    col.appendChild(chk);
+    col.appendChild(el("p","hint",t("spread_none_note")));
+    if(!d.zeroSpread){
+      const two=el("div","row2");
+      const fs=textField("f_tts", d.tts, v=>{ d.tts=v; recompute(); }, true);
+      fs.querySelector(".hint").textContent=t("hint_tts");
+      const fb=textField("f_ttb", d.ttb, v=>{ d.ttb=v; recompute(); }, true);
+      fb.querySelector(".hint").textContent=t("hint_ttb");
+      two.appendChild(fs); two.appendChild(fb);
+      col.appendChild(two);
+      const out=el("div","costtotal spreadcalc");
+      out.appendChild(el("span","lbl",t("spread_computed_lbl")));
+      const oval=el("span","amt","—");
+      out.appendChild(oval);
+      col.appendChild(out);
+      const midline=el("p","hint","");
+      col.appendChild(midline);
+      const swap=el("div");
+      col.appendChild(swap);
+      d.__refs.spreadOut={val:oval, warn:swap, mid:midline};
+      const how=el("div","qa");
+      how.appendChild(el("b",null,t("spread_how_title")));
+      ["spread_how1","spread_how2","spread_how3","spread_how_ex","spread_how_where"]
+        .forEach(k=>how.appendChild(el("div",null,t(k))));
+      col.appendChild(how);
+      col.appendChild(fxLinks());
+    }
+    }
+
+    STAGES.forEach(stage=>{
+      /* with no conversion there is no spread, so those two rows go too */
+      const items=COSTS.filter(c=>c.stage===stage && !(d.noConv && c.spread));
+      if(!items.length) return;
+      const head=el("div","stagehead");
+      head.appendChild(el("span","stagename",t("stage_"+stage)));
+      const cnt=el("span","stagecount","");
+      head.appendChild(cnt);
+      col.appendChild(head);
+      d.__refs.stage[stage]={node:cnt,items:items};
+      items.forEach(c=>col.appendChild(costRow(d,c)));
+    });
+    host.appendChild(col);
+  });
+  updateCostTotals();
+}
+/* update the figures inside the cost columns without redrawing the inputs */
+function updateCostTotals(){
+  state.deps.forEach(d=>{
+    if(!d.__refs) return;
+    const c=toCalc(d), r=calcDeposit(c);
+    if(d.__refs.total)
+      d.__refs.total.textContent = r.ok ? money(r.costTotal,d.currency) : "—";
+    if(d.__refs.need){
+      d.__refs.need.textContent="";
+      const nb=needBlock(d);
+      if(nb) d.__refs.need.appendChild(nb);
+      else if(jpyCostUnconverted(d)) d.__refs.need.appendChild(el("div","alert",t("need_fxForJpy")));
+    }
+    STAGES.forEach(stage=>{
+      const ref=d.__refs.stage[stage];
+      if(!ref) return;
+      const done=ref.items.filter(x=>x.spread||hasAmt(d,x.id)).length;
+      ref.node.textContent=done+" / "+ref.items.length;
+    });
+    if(d.__refs.spreadOut && d.__refs.spreadOut.val.isConnected!==false){
+      const sell=unformat(d.tts), buy=unformat(d.ttb);
+      const both=(sell>0 && buy>0);
+      const one=spreadFrom(d);
+      d.__refs.spreadOut.val.textContent = both
+        ? fill("spread_computed",{one:pct(one,2), both:pct(one*2,2)})
+        : "—";
+      d.__refs.spreadOut.mid.textContent = (both && sell>buy)
+        ? fill("spread_computed_mid",{mid:fmt(midFrom(d),2)})
+        : "";
+      d.__refs.spreadOut.warn.textContent="";
+      if(both && sell<=buy)
+        d.__refs.spreadOut.warn.appendChild(el("div","alert",t("spread_swapped")));
+      else if(!both)
+        d.__refs.spreadOut.warn.appendChild(el("div","note",t("spread_need_rates")));
+    }
+    COSTS.filter(x=>!x.spread).forEach(x=>{
+      const n=d.__refs.entered && d.__refs.entered[x.id];
+      if(!n) return;
+      const v=unformat(d.costs[x.id].amt);
+      n.textContent = hasAmt(d,x.id)
+        ? (d.costs[x.id].ccy==="jpy" ? money(v,"JPY") : money(v,d.currency))
+        : "";
+    });
+    COSTS.filter(x=>x.spread).forEach(x=>{
+      if(d.noConv) return;
+      const n=d.__refs.spread[x.id];
+      if(!n) return;
+      const v=r.ok ? (x.id==="spreadOut"?r.spreadIn:r.spreadOut) : null;
+      n.textContent = (v===null || !v) ? "" : money(v,d.currency);
+    });
+  });
+}
+function costRow(d,c){
+  const row=el("details","costitem");
+  const sum=el("summary");
+  sum.appendChild(el("span","costname",t("cost_"+c.id+"_name")));
+  const amt=el("span","costamt num","");
+  sum.appendChild(amt);
+  row.appendChild(sum);
+  const body=el("div","dbody");
+  row.appendChild(body);
+  if(d.__refs){
+    if(c.spread) d.__refs.spread[c.id]=amt;
+    else { d.__refs.entered=d.__refs.entered||{}; d.__refs.entered[c.id]=amt; }
+  }
+  if(c.spread){
+    body.appendChild(el("p","costdesc",t("cost_"+c.id+"_desc")));
+  } else {
+    const g=el("div","costgrid");
+    const inp=el("input"); inp.type="text"; inp.inputMode="decimal"; inp.className="num";
+    inp.value=d.costs[c.id].amt;
+    inp.oninput=function(){
+      const before=digitsBefore(this.value,this.selectionStart||0);
+      const g2=groupNumeric(this.value);
+      this.value=g2;
+      try{ const p=posAfterDigits(g2,before); this.setSelectionRange(p,p); }catch(e){}
+      d.costs[c.id].amt=g2;
+      recompute();
+    };
+    g.appendChild(inp);
+    const sel=el("select"); sel.className="num";
+    [["jpy","JPY"],["fcy",d.currency]].forEach(o=>{
+      const op=el("option",null,o[1]); op.value=o[0];
+      if(d.costs[c.id].ccy===o[0]) op.selected=true;
+      sel.appendChild(op);
+    });
+    sel.onchange=()=>{ d.costs[c.id].ccy=sel.value; recompute(); };
+    g.appendChild(sel);
+    body.appendChild(g);
+    if(c.total) body.appendChild(el("p","hint",t("cost_total_label")));
+    body.appendChild(el("p","costdesc",t("cost_"+c.id+"_desc")));
+    const q1=el("p","qa"); q1.appendChild(el("b",null,t("cost_where")));
+    q1.appendChild(document.createTextNode(t("cost_"+c.id+"_where")));
+    body.appendChild(q1);
+    const q2=el("p","qa"); q2.appendChild(el("b",null,t("cost_ask")));
+    q2.appendChild(document.createTextNode(t("cost_"+c.id+"_ask")));
+    body.appendChild(q2);
+  }
+  return row;
+}
+
+/* ---- small field builders ---- */
+let FIELD_SEQ=0;
+function resetFieldIds(){ FIELD_SEQ=0; }
+/* derived from the label key and the position on the page, so the same field
+   keeps the same id across redraws */
+function fieldId(labelKey){ return "f-"+labelKey.replace(/[^a-zA-Z0-9]/g,"")+"-"+(FIELD_SEQ++); }
+function textField(labelKey,val,onChange,grouped,type){
+  const f=el("div","field");
+  const id=fieldId(labelKey);
+  const lb=el("label",null,t(labelKey)); lb.htmlFor=id; f.appendChild(lb);
+  const inp=el("input"); inp.id=id; inp.className="num";
+  inp.type=type||"text";
+  if(!type){ inp.inputMode="decimal"; }
+  inp.value=val;
+  inp.oninput=function(){
+    if(grouped && !type){
+      const before=digitsBefore(this.value,this.selectionStart||0);
+      const g=groupNumeric(this.value);
+      this.value=g;
+      try{ const p=posAfterDigits(g,before); this.setSelectionRange(p,p); }catch(e){}
+    }
+    onChange(this.value);
+  };
+  f.appendChild(inp);
+  f.appendChild(el("p","hint",""));
+  return f;
+}
+function selectField(labelKey,opts,val,onChange){
+  const f=el("div","field");
+  const id=fieldId(labelKey);
+  const lb=el("label",null,t(labelKey)); lb.htmlFor=id; f.appendChild(lb);
+  const sel=el("select"); sel.id=id;
+  opts.forEach(o=>{ const op=el("option",null,o.label); op.value=o.v;
+    if(String(o.v)===String(val)) op.selected=true; sel.appendChild(op); });
+  sel.onchange=()=>onChange(sel.value);
+  f.appendChild(sel);
+  return f;
+}
+function segField(labelKey,opts,val,onChange){
+  const f=el("div","field");
+  f.appendChild(el("label",null,t(labelKey)));
+  const seg=el("div","seg");
+  opts.forEach(o=>{
+    const b=el("button","tapok",o.label); b.type="button";
+    b.setAttribute("aria-pressed", String(o.v)===String(val) ? "true":"false");
+    b.onclick=()=>onChange(String(o.v));
+    seg.appendChild(b);
+  });
+  f.appendChild(seg);
+  return f;
+}
+
+/* =========================== rendering: results =========================== */
+let TAB="summary";
+function renderResults(){
+  const host=document.getElementById("panes");
+  host.textContent="";
+  state.deps.forEach((d,i)=>{
+    const c=toCalc(d);
+    const r=calcDeposit(c);
+    r.spreadPct=c.spread;
+    host.appendChild(pane(d,r,i,c));
+  });
+  document.querySelectorAll('.tabs button').forEach(b=>{
+    b.textContent=t("tab_"+b.dataset.tab);
+    b.setAttribute("aria-selected", b.dataset.tab===TAB ? "true":"false");
+  });
+}
+function pane(d,r,i,c){
+  const box=el("div","card pane");
+  box.appendChild(el("h3",null,fill("l_cardTitle",{n:i+1})));
+  if(!r.ok){
+    const nb=needBlock(d);
+    box.appendChild(nb || el("p","hint",t("r_prompt")));
+    return box;
+  }
+  const cur=d.currency;
+
+  if(TAB==="summary"){
+    box.appendChild(el("div","biglabel",t("r_netGain")));
+    const big=el("div","big"+(r.netGain<0?" neg":""),(r.netGain>=0?"+":"−")+money(Math.abs(r.netGain),cur));
+    box.appendChild(big);
+    box.appendChild(kv("r_maturity",money(r.maturity,cur)));
+    box.appendChild(kv("r_effectiveRate",pct(r.effRate)));
+    /* the step-down: what the headline interest turns into */
+    box.appendChild(stepDown(r,cur));
+    const rate2=el("div","rate2");
+    rate2.appendChild(cell(pct(unformat(d.rate)/100),t("r_nominalRate")));
+    rate2.appendChild(el("div","arw","→"));
+    rate2.appendChild(cell(pct(r.effRate),t("r_effectiveRate")));
+    box.appendChild(rate2);
+    box.appendChild(el("p","hint",t("r_effective_note")));
+    if(r.netGain<0) box.appendChild(el("div","alert",t("alert_negative")));
+    const miss=missingCosts(d);
+    if(miss>0){
+      box.appendChild(el("div","note",fill("alert_missing",{n:miss})));
+    }
+  }
+
+  if(TAB==="breakeven"){
+    box.appendChild(el("div","biglabel",t("breakeven_title")));
+    if(r.breakeven===null){
+      const nb=el("div","note",t("need_lede"));
+      const ul=el("ul","plain"); ul.appendChild(el("li",null,t("f_fxStart")));
+      nb.appendChild(ul); box.appendChild(nb); return box;
+    }
+    box.appendChild(el("div","big",fill("breakeven_value",{ccy:cur,rate:fmt(r.breakeven,2)})));
+    box.appendChild(el("p","hint",t("breakeven_lede")));
+    const fx=unformat(d.fx);
+    if(fx>0){
+      const diff=fx-r.breakeven;
+      box.appendChild(kv("f_fxStart",fmt(fx,2)));
+      box.appendChild(el("p","hint",fill("breakeven_distance",{diff:fmt(diff,2)})));
+      const far=Math.abs(diff)/fx > 0.10;
+      box.appendChild(el("div","note",far?t("breakeven_far"):t("breakeven_near")));
+    }
+  }
+
+  if(TAB==="sensitivity"){
+    box.appendChild(el("div","biglabel",t("sens_title")));
+    box.appendChild(el("p","hint",t("sens_lede")));
+    if(r.investedJpy===null){
+      const nb=el("div","note",t("need_lede"));
+      const ul=el("ul","plain"); ul.appendChild(el("li",null,t("f_fxStart")));
+      nb.appendChild(ul); box.appendChild(nb); return box;
+    }
+    const tb=el("table");
+    const hd=el("tr");
+    [t("sens_col_rate"),t("sens_col_yen"),t("sens_col_pl")].forEach((x,k)=>{
+      const th=el("th",k?"num":null,x); hd.appendChild(th); });
+    tb.appendChild(hd);
+    const fx=unformat(d.fx);
+    SENS_STEPS.forEach(s=>{
+      const x=fx*s;
+      const back=r.sellable*x*(1-(r.spreadPct||0));
+      const pl=back-r.investedJpy;
+      const tr=el("tr");
+      if(r.breakeven!==null && Math.abs(x-r.breakeven)/r.breakeven<0.05) tr.className="be";
+      tr.appendChild(el("td",null,fmt(x,2)));
+      tr.appendChild(el("td","num",fmt(back,0)));
+      const td=el("td","num",(pl>=0?"+":"−")+fmt(Math.abs(pl),0));
+      if(pl<0) td.style.color="var(--warn)";
+      tr.appendChild(td);
+      tb.appendChild(tr);
+    });
+    box.appendChild(tb);
+  }
+
+  if(TAB==="detail"){
+    box.appendChild(kv("r_grossInterest",money(r.grossInterest,cur)));
+    box.appendChild(kv("r_wht","−"+money(r.wht,cur)));
+    box.appendChild(kv("r_costs","−"+money(r.costTotal,cur)));
+    box.appendChild(kv("r_netGain",(r.netGain>=0?"+":"−")+money(Math.abs(r.netGain),cur)));
+    const tb=el("table");
+    const hd=el("tr");
+    [t("l_col_period"),t("l_col_days"),t("l_col_gross"),t("l_col_net")].forEach((x,k)=>
+      hd.appendChild(el("th",k?"num":null,x)));
+    tb.appendChild(hd);
+    r.rows.forEach((row,k)=>{
+      const tr=el("tr");
+      tr.appendChild(el("td",null,String(k+1)));
+      tr.appendChild(el("td","num",fmt(row.days,0)));
+      tr.appendChild(el("td","num",fmt(row.gross,decOf(cur))));
+      tr.appendChild(el("td","num",fmt(row.net,decOf(cur))));
+      tb.appendChild(tr);
+    });
+    box.appendChild(tb);
+  }
+  return box;
+}
+function kv(labelKey,v){
+  const d=el("div","kv");
+  d.appendChild(el("span",null,t(labelKey)));
+  d.appendChild(el("span","v",v));
+  return d;
+}
+function cell(v,l){
+  const d=el("div","r");
+  d.appendChild(el("div","rv",v));
+  d.appendChild(el("div","rl",l));
+  return d;
+}
+function stepDown(r,cur){
+  const box=el("div","steps");
+  const base=Math.max(r.grossInterest,1);
+  const items=[
+    {k:"r_grossInterest", v:r.grossInterest, cls:""},
+    {k:"r_wht",           v:r.wht,           cls:"cut"},
+    {k:"r_costs",         v:r.costTotal,     cls:"cut"},
+    {k:"r_netGain",       v:r.netGain,       cls:"keep"}
+  ];
+  items.forEach(it=>{
+    const row=el("div","step");
+    const left=el("div");
+    left.appendChild(el("div","steplabel",t(it.k)));
+    const bar=el("span","bar "+it.cls);
+    bar.style.width=Math.max(2,Math.min(100,Math.abs(it.v)/base*100))+"%";
+    left.appendChild(bar);
+    row.appendChild(left);
+    row.appendChild(el("div","num",money(Math.abs(it.v),cur)));
+    box.appendChild(row);
+  });
+  return box;
+}
+
+/* =========================== rendering: deposit protection =========================== */
+function renderDp(){
+  const host=document.getElementById("dpblocks");
+  host.textContent="";
+  const seen={};
+  state.deps.forEach(d=>{
+    const c=COUNTRIES[d.country];
+    if(!c||seen[d.country]) return;
+    seen[d.country]=true;
+    const box=el("div","dpblock");
+    box.appendChild(el("div","dpname",LANG==="ja"?c.name:c.nameEn));
+    if(!c.dp){ box.appendChild(el("p","hint",t("dp_unverified"))); host.appendChild(box); return; }
+    if(c.dp.scheme===null){
+      box.appendChild(kv("dp_scheme",t("dp_none_label")));
+      box.appendChild(el("div","alert",t("alert_dp_none")));
+    } else {
+      box.appendChild(kv("dp_scheme",c.dp.scheme));
+      box.appendChild(kv("dp_limit",fmt(c.dp.limit,0)+" "+c.dp.limitCcy));
+      const p=unformat(d.principal);
+      if(p>0 && d.currency===c.dp.limitCcy && p>c.dp.limit)
+        box.appendChild(el("div","alert",t("alert_dp_over")));
+    }
+    const ul=el("ul","plain");
+    c.dp.conds.forEach(cd=>ul.appendChild(el("li",null,t(cd.key))));
+    box.appendChild(el("p","costname",t("dp_conds")));
+    box.appendChild(ul);
+    const s=el("p","hint");
+    const a=el("a",null,t("dp_src")); a.href=c.dp.src; a.target="_blank"; a.rel="noopener";
+    s.appendChild(a);
+    s.appendChild(document.createTextNode(" · "+fill("src_updated",{date:c.dp.asOf})));
+    box.appendChild(s);
+    host.appendChild(box);
+  });
+}
+
+/* =========================== static text =========================== */
+function renderStatic(){
+  document.documentElement.lang = LANG;
+  document.title = t("title");
+  const set=(id,k)=>{ const n=document.getElementById(id); if(n) n.textContent=t(k); };
+  set("h_title","title"); set("h_sub","subtitle");
+  set("h_c1","chip1"); set("h_c2","chip2"); set("h_c3","chip3");
+  set("langbtn","langBtn");
+  set("l_secShared","sec_shared"); set("l_startShared","f_start_shared");
+  set("l_start","f_start");
+  set("l_secDeposit","sec_deposit"); set("l_addHint","l_addHint");
+  set("l_secCost","sec_cost"); set("l_costLede","cost_lede");
+  set("l_costPerDeposit","l_costPerDeposit");
+  set("l_secResult","sec_result");
+  set("l_secDp","sec_dp"); set("l_dpLede","dp_lede");
+  set("l_rareTitle","rare_title"); set("l_rareLede","rare_lede");
+  set("l_actTitle","act_title"); set("l_actSub","act_sub"); set("l_actNote","act_note");
+  set("printBtn","act_print"); set("shareBtn","act_share");
+  set("l_secSrc","sec_src"); set("l_srcTax","src_tax_title"); set("l_srcTaxNote","src_tax_note");
+  set("l_srcDp","src_dp_title"); set("l_srcDpNote","src_dp_note");
+  set("l_discTitle","disc_title");
+  set("l_copyright","copyright"); set("l_copyrightNote","copyrightNote");
+
+  const rl=document.getElementById("rarelist");
+  rl.textContent="";
+  RARE.forEach(k=>rl.appendChild(el("li",null,t("rare_"+k))));
+
+  const dl=document.getElementById("disclist");
+  dl.textContent="";
+  ["disc1","disc2","disc3","disc4","disc5","disc6","disc7"].forEach(k=>dl.appendChild(el("li",null,t(k))));
+}
+
+/* =========================== orchestration =========================== */
+function renderAll(){ resetFieldIds(); renderStatic(); renderCards(); renderCosts(); renderResults(); renderDp(); }
+function recompute(){ updateCostTotals(); renderResults(); renderDp(); }
+
+/* =========================== URL hash =========================== */
+function encodeState(){
+  const o={v:1,s:state.start,d:state.deps.map(d=>({
+    c:d.country,u:d.currency,p:d.principal,r:d.rate,t:d.type,e:d.end,
+    n:d.payN,k:d.compound?1:0,w:d.wht,b:d.basis,f:d.fx,
+    zs:d.zeroSpread?1:0,ts:d.tts,tb:d.ttb,
+    x:COSTS.map(c=>[d.costs[c.id].amt, d.costs[c.id].ccy==="jpy"?0:1])
+  }))};
+  try{
+    return btoa(unescape(encodeURIComponent(JSON.stringify(o))))
+      .replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+  }catch(e){ return ""; }
+}
+function decodeState(s){
+  try{
+    /* accept both the url-safe form and the plain base64 of earlier links */
+    let b=String(s).replace(/-/g,"+").replace(/_/g,"/");
+    while(b.length%4) b+="=";
+    const o=JSON.parse(decodeURIComponent(escape(atob(b))));
+    if(!o||o.v!==1||!Array.isArray(o.d)) return false;
+    state.start=String(o.s||"");
+    state.deps=o.d.slice(0,MAXCARDS).map(x=>{
+      const d=blankDeposit();
+      d.country=+x.c||0; d.currency=x.u||"USD"; d.principal=x.p||""; d.rate=x.r||"";
+      d.type=x.t==="savings"?"savings":"time"; d.end=x.e||""; d.payN=+x.n||0;
+      d.compound=!!x.k; d.wht=x.w||""; d.basis=+x.b===360?360:365; d.fx=x.f||"";
+      d.zeroSpread=!!x.zs; d.tts=x.ts||""; d.ttb=x.tb||"";
+      if(Array.isArray(x.x)) COSTS.forEach((c,i)=>{
+        const e=x.x[i]; if(!e) return;
+        d.costs[c.id]={amt:e[0]||"", ccy:e[1]?"fcy":"jpy"};
+      });
+      return d;
+    });
+    if(!state.deps.length) state.deps=[blankDeposit()];
+    return true;
+  }catch(e){ return false; }
+}
+
+/* =========================== boot =========================== */
+function boot(){
+  let loaded=false;
+  try{
+    const h=(location.hash||"").replace(/^#s=/,"");
+    if(h) loaded=decodeState(h);
+  }catch(e){ warn(e); }
+  if(!loaded){
+    state.deps=[blankDeposit()];
+    const today=new Date();
+    const p=n=>String(n).padStart(2,"0");
+    state.start=today.getFullYear()+"-"+p(today.getMonth()+1)+"-"+p(today.getDate());
+  }
+  const sd=document.getElementById("startDate");
+  sd.value=state.start;
+  sd.onchange=()=>{ state.start=sd.value; renderAll(); };
+
+  document.getElementById("addBtn").onclick=()=>{
+    if(state.deps.length<MAXCARDS){ state.deps.push(blankDeposit()); renderAll(); }
+  };
+  document.getElementById("langbtn").onclick=()=>{ LANG = LANG==="ja"?"en":"ja"; renderAll(); };
+  document.querySelectorAll('.tabs button').forEach(b=>{
+    b.onclick=()=>{ TAB=b.dataset.tab; renderResults(); };
+  });
+  document.getElementById("printBtn").onclick=()=>{ try{ window.print(); }catch(e){ warn(e); } };
+  document.getElementById("shareBtn").onclick=function(){
+    const s=encodeState();
+    const url=location.origin+location.pathname+"#s="+s;
+    try{ history.replaceState(null,"","#s="+s); }catch(e){ warn(e); }
+    let done=false;
+    try{
+      if(navigator.clipboard&&navigator.clipboard.writeText){
+        navigator.clipboard.writeText(url); done=true;
+      }
+    }catch(e){ warn(e); }
+    if(!done){ try{ prompt(t("act_share"),url); }catch(e){ warn(e); } }
+    this.textContent=t("act_shared");
+    const self=this;
+    setTimeout(()=>{ self.textContent=t("act_share"); },1800);
+  };
+  renderAll();
+}
+if(typeof document!=="undefined" && document.getElementById("cards")) boot();
+</script>
+</body>
+</html>
