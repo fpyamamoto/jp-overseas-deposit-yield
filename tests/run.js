@@ -120,12 +120,41 @@ near("R3 net gain -50", E.calcDeposit(dep({principal:1000, rate:0.05, costFcy:10
   near("Y1 effective rate 4.998%", Math.round(r.effRate * 100000) / 100000, 0.04998, 1e-12);
 }
 
+/* ---------- B2, G1, S1, S2 (CRO point 9) ---------- */
+// B2: the rate entered at the start. Mid rate is right; TTS counts the spread twice; TTB counts too little.
+{
+  const tts = 160.50, ttb = 158.50, mid = (tts + ttb) / 2, sp = (tts - ttb) / (tts + ttb);
+  const be = fx => Math.round(E.calcDeposit(dep({principal:10000, rate:0.04, fx, spread:sp})).breakeven * 100) / 100;
+  eq("B2 mid rate 159.50 -> break-even 155.30", be(mid), 155.30);
+  eq("B2 TTS -> 156.27 (spread counted twice)", be(tts), 156.27);
+  eq("B2 TTB -> 154.33 (spread counted too little)", be(ttb), 154.33);
+}
+// G1: 365 vs 360 day basis
+{
+  const g = E.daycountGap(dep({principal:10000, rate:0.05}));
+  const v = typeof g === "number" ? g : (g && (g.diff !== undefined ? g.diff : g.gap));
+  near("G1 gap about 6.94", Math.round(Math.abs(v) * 100) / 100, 6.94, 1e-9);
+}
+// S1 / S2: spread from TTS and TTB (functions outside the engine block, extracted from index.html)
+{
+  const fm = html.match(/function midFrom\(d\)\{[\s\S]*?\n\}\nfunction spreadFrom\(d\)\{[\s\S]*?\n\}/);
+  const um = html.match(/function unformat\(v\)\{[^\n]*\}/);
+  check("midFrom/spreadFrom found", !!fm && !!um);
+  if(fm && um){
+    const F = vm.runInNewContext(um[0] + "\n" + fm[0] + "\n;({midFrom, spreadFrom})", {});
+    eq("S1 mid 158.50", F.midFrom({tts:"159.50", ttb:"157.50"}), 158.50);
+    eq("S1 one way 0.63%", Math.round(F.spreadFrom({tts:"159.50", ttb:"157.50"}) * 10000) / 100, 0.63);
+    eq("S1 round trip 1.26%", Math.round(F.spreadFrom({tts:"159.50", ttb:"157.50"}) * 2 * 10000) / 100, 1.26);
+    eq("S2 swapped rates -> spread 0", F.spreadFrom({tts:"157.50", ttb:"159.50"}), 0);
+  }
+}
+
 /* ---------- wording ---------- */
 if(I18N){
-  check("mid rate hint (ja)", I18N.ja.hint_fxStart === "預けた日、または今日の仲値（TTM）を入れてください。TTS や TTB を入れると、両替のコストを二重に数えます。将来のレートは入力しません。");
-  check("mid rate hint (en)", /^Enter the mid rate \(TTM\)/.test(I18N.en.hint_fxStart) && /count the exchange spread twice/.test(I18N.en.hint_fxStart));
-  check("source note: domestic rate where the treaty does not cap individuals (ja)", /タイのように条約の上限が個人に当たらない国や、国内法の率のほうが低い国（香港・マレーシア）は、国内法の率を入れています/.test(I18N.ja.src_tax_note));
-  check("source note: re-checked in November 2026 (ja)", /2026年11月に条約の本文などで確かめ直しました/.test(I18N.ja.src_tax_note));
+  check("mid rate hint (ja)", I18N.ja.hint_fxStart === "預けた日、または今日の仲値（TTM）を入れてください。TTS を入れると両替のコストを二重に数え、TTB を入れると少なく数えます。将来のレートは入力しません。");
+  check("mid rate hint (en)", /^Enter the mid rate \(TTM\)/.test(I18N.en.hint_fxStart) && /Entering the TTS counts the exchange spread twice, and entering the TTB counts too little\./.test(I18N.en.hint_fxStart));
+  check("source note: domestic rate where the treaty does not cap individuals (ja)", /タイのように条約の上限が個人に当たらない国や、国内法の率のほうが低い国（香港・マレーシアなど）は、国内法の率を入れています。国内法の率を確かめていない国もあります。/.test(I18N.ja.src_tax_note));
+  check("source note: re-checked in November 2026 (ja)", /タイ・トルコは条約と国内法で、ジョージア・フィリピン・メキシコは条約で、2026年11月に確かめ直しました。ほかの国は2026年7月の時点の値です。/.test(I18N.ja.src_tax_note) && /香港・マレーシアなど/.test(I18N.ja.src_tax_note));
   check("source note (en)", /Where the treaty cap does not apply to individuals \(Thailand\)/.test(I18N.en.src_tax_note));
   const ja = Object.keys(I18N.ja), en = Object.keys(I18N.en);
   eq("I18N key count ja = en", ja.length, en.length);
