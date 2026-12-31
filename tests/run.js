@@ -50,6 +50,8 @@ for(const [name, w] of Object.entries(T)){
 }
 check("タイ note: caps apply to companies only", /受け取る人が法人のときだけ。個人はタイ国内法の15%/.test(C("タイ").note) && /apply only to companies/.test(C("タイ").noteEn));
 check("トルコ note: 15% for individuals", /個人は15%（銀行・保険会社は10%）/.test(C("トルコ").note) && /10% for lira deposits over one year/.test(C("トルコ").noteEn));
+check("トルコ note: rates in force after the July 2025 decree (25% on FX dates from 2023)", /（2025年7月の大統領令のあとの率）/.test(C("トルコ").note) && /\(as they stand after the July 2025 presidential decree\)/.test(C("トルコ").noteEn));
+check("香港 deposit protection link: the moved page, not the old 404 one", C("香港").dp.src === "https://www.dps.org.hk/en/for-depositors/features-of-dps/" && !/scheme_features/.test(html));
 check("ジョージア note: treaty in force", /2021年7月発効/.test(C("ジョージア").note) && !/条約なし/.test(C("ジョージア").note));
 check("ジョージア source: MOF treaty list", /mof\.go\.jp\/tax_policy\/summary\/international\/tax_convention\/tax_convetion_list_jp\.html$/.test(C("ジョージア").src));
 check("フィリピン note: no '15%'", !/15%/.test(C("フィリピン").note) && /未発効/.test(C("フィリピン").note));
