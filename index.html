@@ -309,7 +309,7 @@ const COUNTRIES = [
   {"name":"ブルネイ","nameEn":"Brunei","rate":0.1,"treaty":"有","note":"","noteEn":"","src":"https://www.mof.go.jp/tax_policy/summary/international/tax_convention/tax_convetion_list_jp.html"},
   {"name":"米国","nameEn":"United States","rate":0,"treaty":"有","note":"条約上、利子は原則免税（例外10%）。米国は預金利子の非居住者免税もあり。","noteEn":"Interest is generally exempt under the treaty (10% in some cases).","src":"https://www.mof.go.jp/tax_policy/summary/international/tax_convention/tax_convetion_list_jp.html","dp":{"scheme":"Federal Deposit Insurance Corporation (FDIC)","limit":250000,"limitCcy":"USD","conds":[{"type":"ccy","key":"dp_us_ccy"},{"type":"branch","key":"dp_us_branch"},{"type":"scope","key":"dp_us_scope"},{"type":"nonres","key":"dp_us_nonres"}],"src":"https://www.fdic.gov/resources/deposit-insurance/faq","asOf":"2026-08-07"}},
   {"name":"ベトナム","nameEn":"Vietnam","rate":0.1,"treaty":"有","note":"","noteEn":"","src":"https://www.mof.go.jp/tax_policy/summary/international/tax_convention/tax_convetion_list_jp.html"},
-  {"name":"香港","nameEn":"Hong Kong","rate":0,"treaty":"有","note":"香港は利子に源泉税を課していません（実際の源泉税は0%）。条約の10%は将来課税された場合の上限。","noteEn":"Hong Kong does not levy withholding tax on interest (actual rate 0%). The 10% treaty cap applies only if it ever does.","src":"https://www.mof.go.jp/tax_policy/summary/international/tax_convention/tax_convetion_list_jp.html","dp":{"scheme":"Deposit Protection Scheme (DPS)","limit":800000,"limitCcy":"HKD","conds":[{"type":"ccy","key":"dp_hk_ccy"},{"type":"term","key":"dp_hk_term"}],"src":"https://www.dps.org.hk/en/for-depositors/features-of-dps/","asOf":"2026-12-31"}},
+  {"name":"香港","nameEn":"Hong Kong","rate":0,"treaty":"有","note":"香港は利子に源泉税を課していません（実際の源泉税は0%）。条約の10%は将来課税された場合の上限。","noteEn":"Hong Kong does not levy withholding tax on interest (actual rate 0%). The 10% treaty cap applies only if it ever does.","src":"https://www.mof.go.jp/tax_policy/summary/international/tax_convention/tax_convetion_list_jp.html","dp":{"scheme":"Deposit Protection Scheme (DPS)","limit":800000,"limitCcy":"HKD","conds":[{"type":"ccy","key":"dp_hk_ccy"},{"type":"term","key":"dp_hk_term"},{"type":"branch","key":"dp_hk_excl"}],"src":"https://www.dps.org.hk/en/for-depositors/features-of-dps/","asOf":"2026-12-31"}},
   {"name":"マレーシア","nameEn":"Malaysia","rate":0,"treaty":"有","note":"マレーシアの銀行等が非居住者個人に支払う利子は免税（実際の源泉税は0%）。","noteEn":"Interest paid by Malaysian banks to a non-resident individual is exempt (actual rate 0%).","src":"https://www.mof.go.jp/tax_policy/summary/international/tax_convention/tax_convetion_list_jp.html"},
   {"name":"南アフリカ","nameEn":"South Africa","rate":0.1,"treaty":"有","note":"","noteEn":"","src":"https://www.mof.go.jp/tax_policy/summary/international/tax_convention/tax_convetion_list_jp.html"},
   {"name":"メキシコ","nameEn":"Mexico","rate":0.1,"treaty":"有","note":"条約上、銀行が払う利子は10%（11条2項(a)(iii)）。15%はそれ以外の利子。","noteEn":"Under the treaty, interest paid by a bank is capped at 10% (Art. 11(2)(a)(iii)); 15% applies to other interest.","src":"https://www.mof.go.jp/tax_policy/summary/international/tax_convention/tax_convetion_list_jp.html"},
@@ -497,7 +497,7 @@ title:"海外預金 実質利回り計算機",
 subtitle:"その預金の本当の利回りを、隠れたコストまで含めて出します。",
 chip1:"普通預金と定期預金",
 chip2:"口座作成・維持コスト15項目",
-chip3:"26か国の預金保護",
+chip3:"27か国の源泉税率・5か国の預金保護の情報",
 langBtn:"English",
 
 /* ---- 2. deposit input ---- */
@@ -705,6 +705,7 @@ dp_sg_ccy:"シンガポールドル建ての預金のみが対象です。外貨
 dp_sg_nonres:"銀行以外の預金者が対象です。",
 dp_hk_ccy:"通貨を問いません。",
 dp_hk_term:"満期5年以内の預金が対象です。5年を超える定期預金は対象外です。",
+dp_hk_excl:"香港の外の店舗に預けた預金と、仕組預金は対象外です。",
 
 /* ---- 10. rare costs note ---- */
 rare_title:"入力欄にはないが、条件によっては発生する費用",
@@ -780,7 +781,7 @@ title:"Overseas Deposit Yield Calculator",
 subtitle:"The real return on a deposit, once the hidden costs are counted in.",
 chip1:"Savings and time deposits",
 chip2:"15 cost items",
-chip3:"Deposit protection in 26 countries",
+chip3:"Withholding rates for 27 countries, deposit protection info for 5",
 langBtn:"日本語",
 
 /* ---- 2. deposit input ---- */
@@ -988,6 +989,7 @@ dp_sg_ccy:"Only Singapore dollar deposits are covered. Foreign currency deposits
 dp_sg_nonres:"Covers non-bank depositors.",
 dp_hk_ccy:"Any currency is covered.",
 dp_hk_term:"Only deposits with a maturity of five years or less. Longer time deposits are excluded.",
+dp_hk_excl:"Structured deposits, and deposits placed with offices outside Hong Kong, are not covered.",
 
 /* ---- 10. rare costs note ---- */
 rare_title:"Costs with no input field that can still arise",

@@ -158,6 +158,14 @@ if(I18N){
   check("source note: domestic rate where the treaty does not cap individuals (ja)", /タイのように条約の上限が個人に当たらない国や、国内法の率のほうが低い国（香港・マレーシアなど）は、国内法の率を入れています。国内法の率を確かめていない国もあります。/.test(I18N.ja.src_tax_note));
   check("source note: re-checked in November 2026 (ja)", /タイ・トルコは条約と国内法で、ジョージア・フィリピン・メキシコは条約で、2026年11月に確かめ直しました。ほかの国は2026年7月の時点の値です。/.test(I18N.ja.src_tax_note) && /香港・マレーシアなど/.test(I18N.ja.src_tax_note));
   check("source note (en)", /Where the treaty cap does not apply to individuals \(Thailand\)/.test(I18N.en.src_tax_note));
+  // the numbers in the header follow the table ("その他" is not a country)
+  const nTax = E.COUNTRIES.length - 1, nDp = E.COUNTRIES.filter(c => c.dp).length;
+  eq("header chip counts (ja)", I18N.ja.chip3, nTax + "か国の源泉税率・" + nDp + "か国の預金保護の情報");
+  check("header chip counts (en)", new RegExp("\\b" + nTax + "\\b").test(I18N.en.chip3) && new RegExp("\\b" + nDp + "\\b").test(I18N.en.chip3), I18N.en.chip3);
+  // Hong Kong: offshore and structured deposits are listed as not protected (dps.org.hk, checked 2026-12-31)
+  check("香港: offshore and structured deposits are excluded", C("香港").dp.conds.some(c => c.key === "dp_hk_excl") && /香港の外の店舗/.test(I18N.ja.dp_hk_excl) && /仕組預金/.test(I18N.ja.dp_hk_excl) && /outside Hong Kong/.test(I18N.en.dp_hk_excl) && /structured deposits/i.test(I18N.en.dp_hk_excl));
+  const condKeys = E.COUNTRIES.filter(c => c.dp).flatMap(c => c.dp.conds.map(d => d.key));
+  check("every deposit protection condition has text in ja and en", condKeys.every(k => I18N.ja[k] && I18N.en[k]), condKeys.filter(k => !(I18N.ja[k] && I18N.en[k])).join(","));
   const ja = Object.keys(I18N.ja), en = Object.keys(I18N.en);
   eq("I18N key count ja = en", ja.length, en.length);
   const missEn = ja.filter(k => !(k in I18N.en)), missJa = en.filter(k => !(k in I18N.ja));
