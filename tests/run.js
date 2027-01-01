@@ -140,14 +140,164 @@ near("R3 net gain -50", E.calcDeposit(dep({principal:1000, rate:0.05, costFcy:10
 // S1 / S2: spread from TTS and TTB (functions outside the engine block, extracted from index.html)
 {
   const fm = html.match(/function midFrom\(d\)\{[\s\S]*?\n\}\nfunction spreadFrom\(d\)\{[\s\S]*?\n\}/);
-  const um = html.match(/function unformat\(v\)\{[^\n]*\}/);
-  check("midFrom/spreadFrom found", !!fm && !!um);
-  if(fm && um){
-    const F = vm.runInNewContext(um[0] + "\n" + fm[0] + "\n;({midFrom, spreadFrom})", {});
+  const um = html.match(/function half\(s\)\{[\s\S]*?\nfunction unformat\(v\)\{[^\n]*\}/), cm = html.match(/const CURRENCIES = \[[\s\S]*?\n\];/);
+  check("midFrom/spreadFrom found", !!fm && !!um && !!cm);
+  if(fm && um && cm){
+    const F = vm.runInNewContext(cm[0] + "\n" + um[0] + "\n" + fm[0] + "\n;({midFrom, spreadFrom})", {});
     eq("S1 mid 158.50", F.midFrom({tts:"159.50", ttb:"157.50"}), 158.50);
     eq("S1 one way 0.63%", Math.round(F.spreadFrom({tts:"159.50", ttb:"157.50"}) * 10000) / 100, 0.63);
     eq("S1 round trip 1.26%", Math.round(F.spreadFrom({tts:"159.50", ttb:"157.50"}) * 2 * 10000) / 100, 1.26);
     eq("S2 swapped rates -> spread 0", F.spreadFrom({tts:"157.50", ttb:"159.50"}), 0);
+  }
+}
+
+/* ---------- number fields: what is read and what is refused (N1-N8) ----------
+   The whole production script runs on a small stand-in for the page, and the
+   tests type into its real fields one character at a time. */
+{
+  const makeApp = (hash) => {
+    const byId = {};
+    class Node {
+      constructor(tag){ this.tag = tag; this.kids = []; this.attrs = {}; this.className = ""; this.own = ""; this.on = {}; this.style = {}; this.dataset = {}; this.value = ""; this.selectionStart = 0; }
+      appendChild(k){ this.kids.push(k); return k; }
+      get textContent(){ return this.own + this.kids.map(k => k.textContent).join(" "); }
+      set textContent(v){ this.own = String(v); this.kids = []; }
+      setAttribute(k, v){ this.attrs[k] = String(v); }
+      removeAttribute(k){ delete this.attrs[k]; }
+      addEventListener(k, f){ (this.on[k] = this.on[k] || []).push(f); }
+      setSelectionRange(a){ this.selectionStart = a; }
+      all(out){ out = out || []; this.kids.forEach(k => { out.push(k); if(k.all) k.all(out); }); return out; }
+      querySelector(q){ return this.all().find(n => q[0] === "." ? String(n.className).split(" ").includes(q.slice(1)) : n.tag === q) || null; }
+      fire(type, composing){
+        const e = {type, target:this, isComposing:!!composing};
+        if(this["on" + type]) this["on" + type](e);
+        (this.on[type] || []).forEach(f => f(e));
+      }
+    }
+    const document = {createElement:tag => new Node(tag), createTextNode:s => { const n = new Node("#"); n.own = s; return n; },
+      getElementById:id => byId[id] || (byId[id] = new Node("div")), querySelectorAll:() => [], documentElement:{}};
+    const js = html.slice(html.lastIndexOf("<script>") + 8, html.lastIndexOf("</script>"));
+    const A = vm.runInNewContext(js + "\n;({state, encodeState, renderAll, lang:l => { LANG = l; renderAll(); }, I18N, COSTS})",
+      {document, location:{hash:hash || "", origin:"", pathname:""}, history:{}, navigator:{}, console:{warn(){}}, setTimeout(){},
+       btoa:s => Buffer.from(s, "latin1").toString("base64"), atob:s => Buffer.from(s, "base64").toString("latin1"), escape, unescape});
+    const cards = () => byId.cards.all(), costs = () => byId.costcols.all();
+    const field = key => [...cards(), ...costs()].find(n => n.tag === "input" && String(n.id).startsWith("f-" + key.replace(/[^a-zA-Z0-9]/g, "") + "-"));
+    const costInput = key => {     // the field inside the cost row of that name
+      const row = costs().find(n => n.tag === "details" && n.textContent.includes(A.I18N.ja["cost_" + key + "_name"]));
+      return row.all().find(n => n.tag === "input");
+    };
+    const paste = (n, s) => { n.value = s; n.selectionStart = s.length; n.fire("input"); return n.value; };
+    const type = (n, s) => {
+      n.value = ""; n.selectionStart = 0; n.fire("input");
+      for(const c of s){ const p = n.selectionStart; n.value = n.value.slice(0, p) + c + n.value.slice(p); n.selectionStart = p + c.length; n.fire("input"); }
+      return n.value;
+    };
+    const err = n => { if(!n.attrs["aria-describedby"]) return ""; const e = [...cards(), ...costs()].find(x => x.id === n.attrs["aria-describedby"]); return e ? e.textContent : ""; };
+    return {A, d:A.state.deps[0], field, costInput, paste, type, err, panes:() => byId.panes.textContent, byId, costs};
+  };
+  // a complete deposit: USD 10,000, 4%, 365 days, no withholding, rate 150
+  const ready = () => {
+    const a = makeApp();
+    a.A.state.start = "2026-12-01"; Object.assign(a.d, {end:"2027-12-01", wht:"0", compound:false}); a.A.renderAll();
+    a.paste(a.field("f_fxStart"), "150"); a.paste(a.field("f_principal"), "10000"); a.paste(a.field("f_rate"), "4");
+    return a;
+  };
+  const shown = a => /\+[\d,.]+ USD/.test(a.panes());
+  check("the base case is calculated", /\+400\.00 USD/.test(ready().panes()), ready().panes().slice(0, 80));
+
+  // N1 / N7: refused, nothing calculated, the text stays, both messages appear, and all of it clears after the fix
+  for(const s of ["100万", "1億", "100k", "100 million", "1.000.000,50", "1.5.2", "5-5", "約100", "100万ドル", "1億円", "10万元", "100k$"]){
+    const a = ready(), n = a.field("f_principal"); a.paste(n, s);
+    check("N1 principal '" + s + "' -> no result", !shown(a), a.panes().slice(0, 60));
+    eq("N1 principal '" + s + "' stays as typed", n.value, s);
+    check("N1 principal '" + s + "' -> message", !!a.err(n) && a.err(n) === a.A.I18N.ja.num_unread);
+    eq("N1 principal '" + s + "' marks the field", n.attrs["aria-invalid"], "true");
+    check("N1 principal '" + s + "' is named in the results", a.panes().includes(a.A.I18N.ja.need_unread || "?") && a.panes().includes(a.A.I18N.ja.f_principal));
+    a.paste(n, "1000000");
+    check("N1 fixed after '" + s + "'", shown(a) && n.value === "1,000,000" && a.err(n) === "" && n.attrs["aria-invalid"] === undefined);
+  }
+  for(const key of ["f_fxStart", "f_tts", "f_ttb"]){
+    const a = ready(), n = a.field(key); a.paste(n, "1万");
+    check("N1 " + key + " '1万' -> no result", !shown(a)); check("N1 " + key + " -> message", !!a.err(n) && a.err(n) === a.A.I18N.ja.num_unread);
+    check("N1 " + key + " is named in the results", a.panes().includes(a.A.I18N.ja[key]));
+  }
+  {
+    const a = ready(), n = a.costInput("remitOut"); a.paste(n, "5万");
+    check("N7 cost '5万' -> no result", !shown(a)); check("N7 cost -> message", !!a.err(n) && a.err(n) === a.A.I18N.ja.num_unread);
+    check("N7 cost is named in the results", a.panes().includes(a.A.I18N.ja.cost_remitOut_name));
+    check("N7 no cost total", !/USD/.test(a.d.__refs.total.textContent), a.d.__refs.total.textContent);
+    a.paste(n, "50000"); check("N7 fixed: the cost is counted", /333\.33 USD/.test(a.d.__refs.total.textContent), a.d.__refs.total.textContent);
+  }
+  // only the deposit with the unread field loses its result
+  {
+    const a = ready(); a.A.state.deps.push(Object.assign({}, a.d, {principal:"100万", costs:JSON.parse(JSON.stringify(a.d.costs))})); a.A.renderAll();
+    check("another deposit keeps its result", shown(a) && a.panes().includes(a.A.I18N.ja.need_unread || "?"));
+  }
+  // N2 / N3: typed one character at a time
+  for(const [key, s, want] of [["f_fxStart", "159.50", "159.50"], ["f_principal", "10000.5", "10,000.5"], ["f_tts", "1234.56", "1,234.56"],
+                               ["f_principal", "1000000", "1,000,000"], ["f_fxStart", "0.05", "0.05"], ["f_principal", "１０００．５", "1,000.5"]]){
+    const a = ready(), n = a.field(key); eq("N2 typing " + s + " into " + key, a.type(n, s), want);
+  }
+  { const a = ready(); eq("N2 typing 12.5 into a cost", a.type(a.costInput("remitOut"), "12.5"), "12.5"); }
+  // typing into the middle and deleting keep the caret beside the same digit
+  {
+    const a = ready(), n = a.field("f_principal"); a.paste(n, "1234.5"); n.value = "1,2934.5"; n.selectionStart = 4; n.fire("input");
+    eq("caret: middle value", n.value, "12,934.5"); eq("caret: after the new digit", n.selectionStart, 4);
+    n.value = "12,934."; n.selectionStart = 7; n.fire("input"); eq("caret: stays after the point", n.selectionStart, 7);
+  }
+  // a point typed into the middle: the commas after it were put there by the app, so they go
+  for(const [was, pos, want, caret] of [["1595", 1, "1.595", 2], ["1234567", 5, "1,234.567", 6]]){
+    const a = ready(), n = a.field("f_principal"); a.paste(n, was); const v = n.value;
+    n.value = v.slice(0, pos) + "." + v.slice(pos); n.selectionStart = pos + 1; n.fire("input");
+    eq("point typed into " + v, n.value, want); eq("caret after the point in " + want, n.selectionStart, caret); eq("no message for " + want, a.err(n), "");
+  }
+  // a pasted "1.000,50" stays refused while it is being edited down: the commas in it are the reader's
+  {
+    const a = ready(), n = a.field("f_principal"); a.paste(n, "1.000,50"); n.value = "1.00,50"; n.selectionStart = 2; n.fire("input");
+    check("an unread number is not guessed while being edited", !shown(a) && n.value === "1.00,50" && a.err(n) !== "");
+  }
+  check("the message has an example for a rate too (ja, en)", /159\.50/.test(I18N.ja.num_unread) && /159\.50/.test(I18N.en.num_unread));
+  // N4 / N5 / N8: what is still read
+  for(const [s, want] of [["１００００", "10,000"], ["１，０００，０００", "1,000,000"], ["10、000", "10,000"], ["$10,000", "10,000"], ["USD 10,000", "10,000"],
+                          ["10,000ドル", "10,000"], ["10,000 usd", "10,000"], ["￥10,000", "10,000"], ["10,000円", "10,000"], ["€10 000", "10,000"], ["US$10,000", "10,000"],
+                          ...["10,000$", "10,000 €", "10,000៛", "10,000₫", "10,000 ¥", "10,000 dollars", "10,000 euros", "10,000 baht", "10,000 riel", "10,000元", "10,000ウォン", "10,000ポンド", "10,000香港ドル", "10,000ペソ", "10,000リエル", "10,000人民元", "10,000英ポンド", "10,000韓国ウォン", "10,000タイバーツ", "10,000 US dollars"].map(s => [s, "10,000"]),
+                          ["-5000", "5,000"], ["ー5000", "5,000"]]){
+    const a = ready(), n = a.field("f_principal"); eq("N4 principal '" + s + "'", a.paste(n, s), want);
+    check("N4 principal '" + s + "' is calculated, no message", shown(a) && a.err(n) === "");
+  }
+  for(const s of ["4.5", "４．５", "4。5", "4.5%", "４．５％", " 4.5 "]){
+    const a = ready(), n = a.field("f_rate"); a.paste(n, s);
+    check("N4 rate '" + s + "' -> 4.5%", /\+450\.00 USD/.test(a.panes()) && a.err(n) === "", a.panes().slice(0, 60));
+  }
+  { const a = ready(); a.paste(a.field("f_rate"), ""); check("an empty rate is 0%, as before", /\+0\.00 USD/.test(a.panes())); }
+  // N6: a decimal comma in a percentage
+  for(const key of ["f_rate", "f_wht"]){
+    const a = ready(), n = a.field(key); a.paste(n, "4,5");
+    check("N6 " + key + " '4,5' -> no result", !shown(a)); check("N6 " + key + " -> message", !!a.err(n) && a.err(n) === a.A.I18N.ja.num_unread_pct);
+  }
+  // IME: nothing is rewritten and no message appears until the conversion is committed
+  {
+    const a = ready(), n = a.field("f_principal"); n.value = "１００００"; n.selectionStart = 5; n.fire("input", true);
+    eq("IME: digits are left alone", n.value, "１００００"); n.fire("compositionend"); eq("IME: after the commit", n.value, "10,000");
+    n.value = "100まん"; n.fire("input", true); eq("IME: no message while converting", a.err(n), ""); check("IME: no stale result while converting", !shown(a));
+    n.value = "100万"; n.fire("compositionend"); check("IME: message after the commit", !!a.err(n));
+  }
+  // a redraw, the other language and a shared link keep the unread text and its message
+  {
+    const a = ready(); a.paste(a.field("f_principal"), "100万"); a.paste(a.costInput("remitOut"), "5万"); a.A.lang("en");
+    const n = a.field("f_principal"); eq("language switch keeps the text", n.value, "100万");
+    check("language switch translates the message", !!a.err(n) && a.err(n) === a.A.I18N.en.num_unread);
+    const b = makeApp("#s=" + a.A.encodeState());
+    eq("shared link keeps the unread principal", b.field("f_principal").value, "100万"); check("shared link: message and no result", !!b.err(b.field("f_principal")) && !shown(b));
+    eq("shared link keeps the unread cost", b.costInput("remitOut").value, "5万");
+  }
+  // every number field is tied to its own live message
+  {
+    const a = ready(), ins = [...a.byId.cards.all(), ...a.byId.costcols.all()].filter(n => n.tag === "input" && n.type === "text");
+    const ids = ins.map(n => n.attrs["aria-describedby"]), nodes = [...a.byId.cards.all(), ...a.byId.costcols.all()];
+    eq("number fields found", ins.length, 6 + a.A.COSTS.filter(c => !c.spread).length);   // rate at the start, principal, annual rate, withholding, TTS, TTB + costs
+    check("each has its own message", ids.every(Boolean) && new Set(ids).size === ids.length);
+    check("messages are polite live regions", ids.every(i => { const e = nodes.find(n => n.id === i); return e && e.attrs["aria-live"] === "polite"; }));
   }
 }
 
